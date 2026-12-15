@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkogram</title>
+<meta name="description" content="Inkogram — десктопный клиент Telegram с упором на приватность. Основан на AyuGram Desktop, открытый код, GPL-3.0.">
+<link rel="icon" href="inkogram.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow ink-dark column, a big wordmark, then plain sections divided by thin rules. */
+:root {
+  --ink: #0f0d24;
+  --ink-2: #17143a;
+  --line: rgba(201, 195, 255, 0.16);
+  --text: #e8e6ff;
+  --muted: #a29fcf;
+  --accent: #8d86ff;
+  --good: #5fd39a;
+  --warn: #e6a95a;
+  --display: "Unbounded", "Onest", system-ui, sans-serif;
+  --body: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--ink); }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.6;
+}
+a { color: var(--accent); }
+a:focus-visible, .btn:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+header.hero { padding: 64px 0 48px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.brand img { width: 88px; height: 88px; flex: none; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(40px, 9vw, 72px); line-height: 1.05; margin: 0; letter-spacing: -0.02em; }
+.lead { max-width: 34em; margin: 24px 0 0; font-size: 20px; color: var(--muted); text-wrap: balance; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+.btn { display: inline-block; padding: 13px 22px; border-radius: 12px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: transparent; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #12102e; }
+.btn:hover { filter: brightness(1.1); }
+.note { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+section { padding: 48px 0; border-bottom: 1px solid var(--line); }
+h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0 0 24px; letter-spacing: -0.01em; text-wrap: balance; }
+.features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.features li { background: var(--ink-2); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.features strong { display: block; font-size: 18px; margin-bottom: 4px; }
+.features span { color: var(--muted); font-size: 15px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; margin-bottom: 10px; }
+.tag.ready { color: var(--good); background: rgba(95, 211, 154, 0.14); }
+.tag.base { color: #8fb4f0; background: rgba(143, 180, 240, 0.14); }
+.tag.soon { color: var(--warn); background: rgba(230, 169, 90, 0.14); }
+ol, ul.plain { padding-left: 22px; margin: 0; }
+ol li + li, ul.plain li + li { margin-top: 8px; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.92em; background: var(--ink-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+details { border-top: 1px solid var(--line); padding: 14px 0; }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 600; }
+details p { margin: 10px 0 0; color: var(--muted); }
+footer { padding: 36px 0 56px; color: var(--muted); font-size: 15px; }
+footer p { margin: 0 0 6px; }
+@media (max-width: 480px) { body { font-size: 16px; } header.hero { padding-top: 40px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="brand">
+      <img src="inkogram.svg" alt="Иконка Inkogram: капля чернил в маске">
+      <h1>Inkogram</h1>
+    </div>
+    <p class="lead">Десктопный клиент Telegram с упором на приватность. Основан на AyuGram Desktop и Telegram Desktop, код открыт.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/gdev49df/inkogram/releases/latest">Скачать для Windows</a>
+      <a class="btn" href="https://github.com/gdev49df/inkogram">Исходный код</a>
+    </div>
+    <p class="note">Файл появится в разделе Releases, когда закончится первая сборка. Неофициальный клиент, не связан с Telegram.</p>
+  </header>
+
+  <section>
+    <h2>Что умеет</h2>
+    <ul class="features">
+      <li><span class="tag ready">Есть</span><strong>Размытие превью</strong><span>Текст сообщений в списке чатов размыт, пока не наведёте на чат.</span></li>
+      <li><span class="tag ready">Есть</span><strong>Чистые ссылки</strong><span>Перед отправкой из ссылок удаляются utm-метки и другие трекеры.</span></li>
+      <li><span class="tag ready">Есть</span><strong>Быстрые ответы</strong><span>Отправьте <code>/команду</code>, и уйдёт заготовленный текст. Premium не нужен.</span></li>
+      <li><span class="tag ready">Есть</span><strong>Тема Inkogram</strong><span>Тёмная чернильно-индиго тема в настройках чатов.</span></li>
+      <li><span class="tag base">Из AyuGram</span><strong>Режим-призрак</strong><span>Без «прочитано», «печатает…» и статуса «в сети».</span></li>
+      <li><span class="tag base">Из AyuGram</span><strong>Удалённые сообщения</strong><span>Сохраняются удалённые сообщения и история правок.</span></li>
+      <li><span class="tag base">Из AyuGram</span><strong>Режим стримера</strong><span>Окно не попадает в скриншоты и запись экрана.</span></li>
+      <li><span class="tag soon">В разработке</span><strong>Пароль на чат</strong><span>Отдельный пароль на любой чат, превью закрытого чата скрыто.</span></li>
+      <li><span class="tag soon">В разработке</span><strong>Кнопка паники</strong><span>Ctrl+Shift+L сворачивает окно и блокирует приложение.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Как установить и обновить</h2>
+    <ol>
+      <li>Скачайте <code>Inkogram-версия-portable-x64.zip</code> из <a href="https://github.com/gdev49df/inkogram/releases">Releases</a>.</li>
+      <li>Распакуйте в любую папку и запустите <code>Inkogram.exe</code>.</li>
+      <li>Чтобы обновиться, скачайте новый архив и замените <code>Inkogram.exe</code>. Автообновления нет: клиент не ходит за файлами на чужие серверы.</li>
+    </ol>
+    <p class="note">Данные аккаунта хранятся отдельно от AyuGram, в папке <code>%APPDATA%\Inkogram Desktop</code>, поэтому при замене файла вы остаётесь в аккаунте.</p>
+  </section>
+
+  <section>
+    <h2>Вопросы</h2>
+    <details>
+      <summary>Это официальный клиент Telegram?</summary>
+      <p>Нет. Inkogram неофициальный и не связан с Telegram. Он работает через официальный API.</p>
+    </details>
+    <details>
+      <summary>Могут ли заблокировать аккаунт?</summary>
+      <p>Гарантий нет. Режим-призрак и сохранение удалённых сообщений расходятся с правилами Telegram. Пользуйтесь на свой риск.</p>
+    </details>
+    <details>
+      <summary>Где настройки Inkogram?</summary>
+      <p>Настройки → Inkogram Preferences → Прочее → Inkogram. Там размытие превью, очистка ссылок и быстрые ответы.</p>
+    </details>
+    <details>
+      <summary>Можно ли собрать самому?</summary>
+      <p>Да. В репозитории лежат патчи и скрипт, который скачивает AyuGram Desktop и накладывает на него изменения Inkogram. Нужны свои API ID и API hash с my.telegram.org.</p>
+    </details>
+  </section>
+
+  <footer>
+    <p>Разработано <a href="https://github.com/gdev49df">gDev</a>. Лицензия <a href="https://github.com/gdev49df/inkogram/blob/main/LICENSE">GPL-3.0</a>.</p>
+    <p>Основано на <a href="https://github.com/AyuGram/AyuGramDesktop">AyuGram Desktop</a> и <a href="https://github.com/telegramdesktop/tdesktop">Telegram Desktop</a>.</p>
+  </footer>
+</div>
+</body>
+</html>

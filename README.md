@@ -71,6 +71,10 @@
   <a href="https://github.com/gdev49df/inkogram/releases"><img src="https://img.shields.io/badge/Все%20релизы-2B2766?style=for-the-badge" alt="Все релизы"></a>
 </p>
 
+### Как обновиться
+
+Автообновления в Inkogram нет: клиент не ходит за файлами на чужие серверы. Скачайте новый архив из Releases и замените `Inkogram.exe`. Данные аккаунта лежат отдельно от AyuGram, в `%APPDATA%\Inkogram Desktop`, поэтому после замены файла вы остаётесь в аккаунте.
+
 ## 🛠 Сборка из исходного кода
 
 ### Автосборка на GitHub
