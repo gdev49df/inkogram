@@ -181,7 +181,17 @@ jobs:
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
           if errorlevel 1 exit /b 1
 
+          rem Компилятор иногда падает с "out of heap space" на долгой сборке.
+          rem Уже собранные объектные файлы сохраняются, поэтому повтор достраивает остаток.
+          set ATTEMPT=0
+          :build
+          set /a ATTEMPT+=1
           cmake --build ..\out --config Release --parallel 2 --target Telegram -- /p:CL_MPCount=2
+          if not errorlevel 1 goto built
+          if %ATTEMPT% GEQ 4 exit /b 1
+          echo Retry build, attempt %ATTEMPT% failed.
+          goto build
+          :built
 
       - name: Pack portable version.
         shell: pwsh
