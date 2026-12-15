@@ -1,0 +1,12 @@
+diff --git a/Telegram/SourceFiles/ayu/ayu_lang.cpp b/Telegram/SourceFiles/ayu/ayu_lang.cpp
+--- a/Telegram/SourceFiles/ayu/ayu_lang.cpp
++++ b/Telegram/SourceFiles/ayu/ayu_lang.cpp
+@@ -208,6 +208,8 @@
+ 		auto val = json.value(brokenKey).toString().replace(
+ 			u"&amp;"_q,
+ 			u"&"_q);
++		// Переводы подгружаются с сервера AyuGram: подменяем название.
++		val.replace(u"AyuGram"_q, u"Inkogram"_q);
+ 
+ 		if (key.endsWith(u"_Android"_q)) {
+ 			continue;
