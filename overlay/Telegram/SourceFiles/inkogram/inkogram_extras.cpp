@@ -5,6 +5,12 @@
 #include "inkogram/inkogram_extras.h"
 
 #include "base/timer.h"
+#include "boxes/background_preview_box.h"
+#include "data/data_wall_paper.h"
+#include "ui/image/image.h"
+#include "ui/image/image_prepare.h"
+#include "ui/style/style_core.h"
+#include "styles/palette.h"
 #include "storage/cache/storage_cache_database.h"
 #include "core/application.h"
 #include "data/data_histories.h"
@@ -58,6 +64,7 @@
 #include <cmath>
 #include <ctime>
 #include <memory>
+#include <vector>
 
 namespace Inkogram {
 namespace {
@@ -143,6 +150,8 @@ void CacheClean() {
 
 constexpr auto kWheelStep = 96;
 constexpr auto kWheelDuration = crl::time(190);
+
+void ApplyGlass();
 
 void ApplyAnimationMode() {
 	const auto mode = AnimationMode();
@@ -291,6 +300,9 @@ void StartBackgroundTasks() {
 	}
 	started = true;
 	ApplyAnimationMode();
+	if (Glass()) {
+		ApplyGlass();
+	}
 	// Intentionally never destroyed: live until the process exits.
 	QGuiApplication::instance()->installEventFilter(new SmoothWheel);
 	const auto timer = new base::Timer([] { ScanAll(); });
@@ -473,6 +485,126 @@ void AskNumber(
 	}));
 }
 
+
+// Glass: translucent bubbles and compose area, so a chat wallpaper
+// shows through. Density 0..100 -> more transparent, glare 0..100 -> lighter.
+struct GlassBase {
+	QLatin1String name;
+	QColor base;
+	QRgb applied = 0;
+};
+
+void ApplyGlass() {
+	static auto items = std::vector<GlassBase>{
+		{ QLatin1String("msgInBg"), QColor() },
+		{ QLatin1String("msgOutBg"), QColor() },
+		{ QLatin1String("historyComposeAreaBg"), QColor() },
+	};
+	const auto colors = std::vector<QColor>{
+		st::msgInBg->c,
+		st::msgOutBg->c,
+		st::historyComposeAreaBg->c,
+	};
+	const auto on = Glass();
+	const auto density = GlassDensity();
+	const auto glare = GlassGlare();
+	for (auto i = size_t(0); i != items.size(); ++i) {
+		auto &item = items[i];
+		const auto current = colors[i];
+		if (!item.base.isValid() || current.rgba() != item.applied) {
+			item.base = current; // Theme changed: a new original color.
+		}
+		auto result = item.base;
+		if (on) {
+			const auto mix = (glare * 0.15) / 100.;
+			const auto r = int(std::lround(
+				result.red() + (255 - result.red()) * mix));
+			const auto g = int(std::lround(
+				result.green() + (255 - result.green()) * mix));
+			const auto b = int(std::lround(
+				result.blue() + (255 - result.blue()) * mix));
+			const auto alpha = std::clamp(
+				int(std::lround(255 - density * 1.8)),
+				60,
+				255);
+			result = QColor(r, g, b, alpha);
+		}
+		item.applied = result.rgba();
+		if (result.rgba() == current.rgba()) {
+			continue;
+		}
+		style::main_palette::setColor(
+			item.name,
+			uchar(result.red()),
+			uchar(result.green()),
+			uchar(result.blue()),
+			uchar(result.alpha()));
+	}
+	style::NotifyPaletteChanged();
+}
+
+void ShowWallpaperUrlBox(not_null<Window::SessionController*> controller) {
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setTitle(rpl::single(QString::fromUtf8("Обои по ссылке")));
+		box->addRow(object_ptr<Ui::FlatLabel>(
+			box,
+			rpl::single(QString::fromUtf8(
+				"Прямая ссылка на картинку (jpg, png, webp).")),
+			st::boxLabel));
+		const auto field = box->addRow(object_ptr<Ui::InputField>(
+			box,
+			st::defaultInputField,
+			rpl::single(QString::fromUtf8("https://…")),
+			QString()));
+		box->setFocusCallback([=] {
+			field->setFocusFast();
+		});
+		box->addButton(rpl::single(QString::fromUtf8("Загрузить")), [=] {
+			const auto url = QUrl::fromUserInput(
+				field->getLastText().trimmed());
+			if (!url.isValid()
+				|| (url.scheme() != u"https"_q && url.scheme() != u"http"_q)) {
+				field->showError();
+				return;
+			}
+			box->closeBox();
+			const auto manager = new QNetworkAccessManager();
+			auto request = QNetworkRequest(url);
+			request.setAttribute(
+				QNetworkRequest::RedirectPolicyAttribute,
+				QNetworkRequest::NoLessSafeRedirectPolicy);
+			const auto reply = manager->get(request);
+			QObject::connect(reply, &QNetworkReply::finished, [=] {
+				const auto data = (reply->error() == QNetworkReply::NoError)
+					? reply->readAll()
+					: QByteArray();
+				reply->deleteLater();
+				manager->deleteLater();
+				if (data.isEmpty() || data.size() > (30 * 1024 * 1024)) {
+					controller->showToast(QString::fromUtf8(
+						"Не удалось загрузить картинку"));
+					return;
+				}
+				auto image = Images::Read({
+					.content = data,
+					.forceOpaque = true,
+				}).image;
+				if (image.isNull() || image.width() <= 0 || image.height() <= 0) {
+					controller->showToast(QString::fromUtf8(
+						"По ссылке не картинка"));
+					return;
+				}
+				auto local = Data::CustomWallPaper();
+				local.setLocalImageAsThumbnail(std::make_shared<Image>(
+					std::move(image)));
+				controller->show(
+					Box<BackgroundPreviewBox>(controller, local));
+			});
+		});
+		box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+	}));
+}
+
 } // namespace
 
 void ShowSettingsHub(not_null<Window::SessionController*> controller) {
@@ -598,6 +730,37 @@ void ShowSettingsHub(not_null<Window::SessionController*> controller) {
 			[=] {
 				SetAnimationMode((AnimationMode() + 1) % 3);
 				ApplyAnimationMode();
+				reopen();
+			});
+
+		addTitle(QString::fromUtf8("Обои и стекло"));
+		addLink(QString::fromUtf8("Обои по ссылке на картинку…"), [=] {
+			ShowWallpaperUrlBox(controller);
+		});
+		addLink(
+			QString::fromUtf8("Стекло (прозрачные панели): ")
+				+ (Glass()
+					? QString::fromUtf8("вкл")
+					: QString::fromUtf8("выкл")),
+			[=] {
+				SetGlass(!Glass());
+				ApplyGlass();
+				reopen();
+			});
+		addLink(
+			QString::fromUtf8("Плотность стекла: ")
+				+ QString::number(GlassDensity()) + u"%"_q,
+			[=] {
+				SetGlassDensity((GlassDensity() + 20) % 120);
+				ApplyGlass();
+				reopen();
+			});
+		addLink(
+			QString::fromUtf8("Блики: ")
+				+ QString::number(GlassGlare()) + u"%"_q,
+			[=] {
+				SetGlassGlare((GlassGlare() + 20) % 120);
+				ApplyGlass();
 				reopen();
 			});
 

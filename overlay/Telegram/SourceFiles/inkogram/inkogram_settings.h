@@ -69,6 +69,13 @@ void SetSmoothScroll(bool enabled);
 // Interface animations: 0 - normal, 1 - smooth (slower), 2 - off.
 [[nodiscard]] int AnimationMode();
 void SetAnimationMode(int mode);
+
+[[nodiscard]] bool Glass();
+void SetGlass(bool enabled);
+[[nodiscard]] int GlassDensity(); // 0..100
+void SetGlassDensity(int value);
+[[nodiscard]] int GlassGlare(); // 0..100
+void SetGlassGlare(int value);
 [[nodiscard]] qint64 LastUpdateCheck();
 void MarkUpdateChecked();
 [[nodiscard]] QString NotifiedVersion();

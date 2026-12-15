@@ -40,6 +40,9 @@ struct Values {
 	bool checkUpdates = true;
 	bool smoothScroll = true;
 	int animationMode = 0;
+	bool glass = false;
+	int glassDensity = 60;
+	int glassGlare = 30;
 	qint64 lastUpdateCheck = 0;
 	QString notifiedVersion;
 	int autoLockMinutes = 0;
@@ -92,6 +95,15 @@ void Load() {
 		object.value(u"animationMode"_q).toInt(State.animationMode),
 		0,
 		2);
+	State.glass = object.value(u"glass"_q).toBool(State.glass);
+	State.glassDensity = std::clamp(
+		object.value(u"glassDensity"_q).toInt(State.glassDensity),
+		0,
+		100);
+	State.glassGlare = std::clamp(
+		object.value(u"glassGlare"_q).toInt(State.glassGlare),
+		0,
+		100);
 	State.lastUpdateCheck = object.value(u"lastUpdateCheck"_q).toString(
 		).toLongLong();
 	State.notifiedVersion = object.value(u"notifiedVersion"_q).toString();
@@ -139,6 +151,9 @@ void Save() {
 	object.insert(u"checkUpdates"_q, State.checkUpdates);
 	object.insert(u"smoothScroll"_q, State.smoothScroll);
 	object.insert(u"animationMode"_q, State.animationMode);
+	object.insert(u"glass"_q, State.glass);
+	object.insert(u"glassDensity"_q, State.glassDensity);
+	object.insert(u"glassGlare"_q, State.glassGlare);
 	object.insert(
 		u"lastUpdateCheck"_q,
 		QString::number(State.lastUpdateCheck));
@@ -540,6 +555,39 @@ int AnimationMode() {
 void SetAnimationMode(int mode) {
 	Load();
 	State.animationMode = std::clamp(mode, 0, 2);
+	Save();
+}
+
+bool Glass() {
+	Load();
+	return State.glass;
+}
+
+void SetGlass(bool enabled) {
+	Load();
+	State.glass = enabled;
+	Save();
+}
+
+int GlassDensity() {
+	Load();
+	return State.glassDensity;
+}
+
+void SetGlassDensity(int value) {
+	Load();
+	State.glassDensity = std::clamp(value, 0, 100);
+	Save();
+}
+
+int GlassGlare() {
+	Load();
+	return State.glassGlare;
+}
+
+void SetGlassGlare(int value) {
+	Load();
+	State.glassGlare = std::clamp(value, 0, 100);
 	Save();
 }
 
