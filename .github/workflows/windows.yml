@@ -132,6 +132,14 @@ jobs:
             ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}-
             ${{ runner.os }}-x64-libs-
 
+      - name: Restore pruned Rust sources.
+        shell: bash
+        run: |
+          # An earlier failed run pruned the sources the Rust umbrella crate needs.
+          if [ ! -f "$LibrariesPath/tdesktop_rust/out/lib/tdesktop_rust.lib" ]; then
+            rm -rf "$LibrariesPath/tinyasr" "$LibrariesPath/tinylid"
+          fi
+
       - name: Libraries.
         id: libraries
         timeout-minutes: 280
