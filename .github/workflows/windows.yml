@@ -1,0 +1,200 @@
+name: Windows
+
+# Сборка Inkogram для Windows x64.
+# Основано на официальном сценарии Telegram Desktop (.github/workflows/win.yml).
+#
+# Первая сборка долгая: Qt, FFmpeg, WebRTC и другие библиотеки собираются
+# с нуля. Если шаг «Libraries» не уложился в лимит, перезапустите workflow:
+# уже собранное сохраняется в кэш, и сборка продолжится с того же места.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Опубликовать релиз (тег берётся из версии)"
+        type: boolean
+        default: false
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+    paths:
+      - 'UPSTREAM'
+      - 'patches/**'
+      - 'overlay/**'
+      - 'scripts/**'
+      - '.github/workflows/windows.yml'
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 355
+
+    env:
+      API_ID: ${{ secrets.API_ID }}
+      API_HASH: ${{ secrets.API_HASH }}
+      PREPARE_PATH: "Telegram/build/prepare/prepare.py"
+
+    defaults:
+      run:
+        shell: cmd
+
+    steps:
+      - name: Check API credentials.
+        shell: bash
+        run: |
+          if [ -z "$API_ID" ] || [ -z "$API_HASH" ]; then
+            echo "::error::Добавьте секреты API_ID и API_HASH: Settings -> Secrets and variables -> Actions. Их выдают на https://my.telegram.org"
+            exit 1
+          fi
+
+      - name: Clean up preinstalled software.
+        shell: pwsh
+        run: |
+          $before = (Get-PSDrive C).Free / 1GB
+          Get-Service docker -ErrorAction SilentlyContinue | Stop-Service -ErrorAction SilentlyContinue
+          wsl --shutdown 2> $null
+          Remove-Item "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", "$env:LOCALAPPDATA\Docker", "C:\ProgramData\DockerDesktop", "C:\Program Files\PostgreSQL", "C:\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "C:\ghcup", "C:\cabal", "C:\Program Files\LLVM", "C:\vcpkg", "C:\tools\kotlinc", "C:\tools\php", "C:\tools\Apache24", "C:\tools\nginx-*", "C:\selenium", "C:\SeleniumWebDrivers", "C:\Program Files\R", "C:\Program Files (x86)\R", "C:\rtools*", "C:\Program Files\Google\Chrome*", "C:\Program Files (x86)\Google\Chrome*", "C:\Program Files\Mozilla Firefox*", "C:\ProgramData\Package Cache" -Recurse -Force -ErrorAction SilentlyContinue
+          Get-ChildItem "C:\ProgramData\Microsoft\VisualStudio\Packages" -Exclude _Instances -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item C:\hostedtoolcache\windows\Go*, C:\hostedtoolcache\windows\Ruby*, C:\hostedtoolcache\windows\PyPy*, C:\hostedtoolcache\windows\Java_*, C:\hostedtoolcache\windows\NuGet* -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host ('{0:N1} GB -> {1:N1} GB free' -f $before, ((Get-PSDrive C).Free / 1GB))
+          exit 0
+
+      - name: Prepare directories.
+        run: |
+          git config --global core.autocrlf false
+          git config --global user.email "inkogram@users.noreply.github.com"
+          git config --global user.name "Inkogram CI"
+          mkdir %userprofile%\TBuild\Libraries
+          mklink /d %GITHUB_WORKSPACE%\TBuild %userprofile%\TBuild
+          echo TBUILD=%GITHUB_WORKSPACE%\TBuild>>%GITHUB_ENV%
+          echo LibrariesPath=%GITHUB_WORKSPACE%\TBuild\Libraries\win64>>%GITHUB_ENV%
+
+      - name: Clone Inkogram.
+        uses: actions/checkout@v4
+        with:
+          path: inkogram
+
+      - name: Prepare Inkogram sources.
+        shell: bash
+        run: |
+          bash inkogram/scripts/prepare.sh "$(cygpath -u "$TBUILD")/tdesktop"
+
+      - name: First set up.
+        shell: bash
+        run: |
+          DOCPATH=$TBUILD/tdesktop/docs/building-win.md
+          SDK="$(grep "SDK version" $DOCPATH | sed -r 's/.*\*\*(.*)\*\* SDK version.*/\1/')"
+          echo "SDK=$SDK" >> $GITHUB_ENV
+          echo "$(sha256sum $TBUILD/tdesktop/$PREPARE_PATH | awk '{ print $1 }')" >> CACHE_KEY.txt
+          echo "$SDK" >> CACHE_KEY.txt
+          echo "release" >> CACHE_KEY.txt
+          echo "CACHE_KEY=$(sha256sum CACHE_KEY.txt | awk '{ print $1 }')" >> $GITHUB_ENV
+          VERSION="$(grep -m1 'AppVersionStr = ' $TBUILD/tdesktop/Telegram/SourceFiles/core/version.h | sed -r 's/.*"(.*)".*/\1/')"
+          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+
+      - uses: Eden-CI/msvc-dev-cmd@master
+        name: Native Tools Command Prompt.
+        with:
+          arch: x64
+          sdk: ${{ env.SDK }}
+          toolset: '14.44'
+
+      - name: NuGet sources.
+        run: |
+          nuget sources Disable -Name "Microsoft Visual Studio Offline Packages"
+          nuget sources Add -Source https://api.nuget.org/v3/index.json & exit 0
+
+      - name: Restore ThirdParty cache.
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ runner.os }}-third-party-${{ env.CACHE_KEY }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-third-party-${{ env.CACHE_KEY }}-
+            ${{ runner.os }}-third-party-
+
+      - name: Restore Libraries cache.
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.LibrariesPath }}
+          key: ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}-
+            ${{ runner.os }}-x64-libs-
+
+      - name: Libraries.
+        id: libraries
+        timeout-minutes: 280
+        run: |
+          set CARGO_INCREMENTAL=0
+          %TBUILD%\tdesktop\Telegram\build\prepare\win.bat silent
+
+      - name: Free up some disk space.
+        if: always() && steps.libraries.outcome != 'skipped'
+        shell: bash
+        run: bash inkogram/scripts/libraries_prune.sh "$LibrariesPath" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*'
+
+      - name: Save ThirdParty cache.
+        if: always() && steps.libraries.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ runner.os }}-third-party-${{ env.CACHE_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Save Libraries cache.
+        if: always() && steps.libraries.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.LibrariesPath }}
+          key: ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Inkogram build.
+        run: |
+          cd %TBUILD%\tdesktop\Telegram
+
+          call configure.bat x64 ^
+          -D TDESKTOP_API_ID=%API_ID% ^
+          -D TDESKTOP_API_HASH=%API_HASH% ^
+          -D CMAKE_CONFIGURATION_TYPES=Release ^
+          -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
+          -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
+          -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
+          if errorlevel 1 exit /b 1
+
+          cmake --build ..\out --config Release --parallel --target Telegram
+
+      - name: Pack portable version.
+        shell: pwsh
+        run: |
+          $out = "$env:TBUILD\tdesktop\out\Release"
+          $pack = "Inkogram"
+          New-Item -ItemType Directory -Force $pack | Out-Null
+          Copy-Item "$out\Inkogram.exe" $pack
+          if (Test-Path "$out\modules") { Copy-Item "$out\modules" $pack -Recurse }
+          Compress-Archive -Path "$pack\*" -DestinationPath "Inkogram-$env:APP_VERSION-portable-x64.zip"
+          Get-ChildItem *.zip
+
+      - name: Upload artifact.
+        uses: actions/upload-artifact@v4
+        with:
+          name: Inkogram-${{ env.APP_VERSION }}-portable-x64
+          path: Inkogram\
+          retention-days: 14
+
+      - name: Publish release.
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', env.APP_VERSION) }}
+          name: Inkogram ${{ env.APP_VERSION }}
+          files: Inkogram-${{ env.APP_VERSION }}-portable-x64.zip
+          generate_release_notes: true

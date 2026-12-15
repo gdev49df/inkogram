@@ -1,0 +1,166 @@
+diff --git a/Telegram/CMakeLists.txt b/Telegram/CMakeLists.txt
+index c7755de..400636e 100644
+--- a/Telegram/CMakeLists.txt
++++ b/Telegram/CMakeLists.txt
+@@ -252,6 +252,8 @@ set(ayugram_files
+         ayu/features/streamer_mode/platform/platform_streamer_mode.h
+         ayu/features/streamer_mode/streamer_mode.cpp
+         ayu/features/streamer_mode/streamer_mode.h
++        inkogram/inkogram_settings.cpp
++        inkogram/inkogram_settings.h
+         ayu/features/message_shot/message_shot.cpp
+         ayu/features/message_shot/message_shot.h
+         ayu/features/message_shot/message_shot_theme_state.cpp
+@@ -3312,7 +3314,7 @@ else()
+         set(bundle_identifier "one.ayugram.AyuGramDesktop")
+     endif()
+     set(bundle_entitlements "Telegram.entitlements")
+-    set(output_name "AyuGram")
++    set(output_name "Inkogram")
+ endif()
+ 
+ if (CMAKE_GENERATOR STREQUAL Xcode)
+diff --git a/Telegram/SourceFiles/apiwrap.cpp b/Telegram/SourceFiles/apiwrap.cpp
+index 1f8feba..faa7406 100644
+--- a/Telegram/SourceFiles/apiwrap.cpp
++++ b/Telegram/SourceFiles/apiwrap.cpp
+@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "apiwrap.h"
+ 
++#include "inkogram/inkogram_settings.h"
++
+ #include "api/api_attached_stickers.h"
+ #include "api/api_authorizations.h"
+ #include "api/api_blocked_peers.h"
+@@ -5021,6 +5023,9 @@ void ApiWrap::sendMessage(
+ 		std::optional<MsgId> localMessageId,
+ 		Fn<void(bool)> finished,
+ 		bool commandOnly) {
++	if (!commandOnly) {
++		Inkogram::PrepareOutgoing(message.textWithTags);
++	}
+ 	applyGhostScheduling(message.action, message.textWithTags.text);
+ 	const auto clearReplyTo = prependPseudoReply(message);
+ 
+diff --git a/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp b/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp
+index 1eccafb..6f79300 100644
+--- a/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp
++++ b/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp
+@@ -12,6 +12,7 @@
+ #include "ayu/ui/settings/settings_ayu_utils.h"
+ #include "ayu/ui/settings/settings_main.h"
+ #include "ayu/ayu_settings.h"
++#include "inkogram/inkogram_settings.h"
+ #include "boxes/abstract_box.h"
+ #include "core/application.h"
+ #include "lang/lang_text_entity.h"
+@@ -240,6 +241,46 @@ void BuildReduceNetworkActivity(
+ 	});
+ }
+ 
++void BuildInkogram(SectionBuilder &builder, AyuSectionBuilder &ayu) {
++	builder.addSubsectionTitle(rpl::single(u"Inkogram"_q));
++	ayu.addToggle({
++		.id = u"inkogram/blurPreviews"_q,
++		.title = rpl::single(u"Размывать превью сообщений"_q),
++		.getter = [] { return Inkogram::BlurPreviews(); },
++		.setter = [](bool enabled) { Inkogram::SetBlurPreviews(enabled); },
++		.icon = { &st::menuIconStealth },
++		.keywords = { u"blur"_q, u"preview"_q, u"inkogram"_q },
++	});
++	ayu.addToggle({
++		.id = u"inkogram/cleanLinks"_q,
++		.title = rpl::single(u"Убирать трекеры из ссылок"_q),
++		.getter = [] { return Inkogram::CleanLinks(); },
++		.setter = [](bool enabled) { Inkogram::SetCleanLinks(enabled); },
++		.icon = { &st::menuIconLink },
++		.keywords = { u"utm"_q, u"tracking"_q, u"inkogram"_q },
++	});
++	ayu.addToggle({
++		.id = u"inkogram/quickReplies"_q,
++		.title = rpl::single(u"Быстрые ответы"_q),
++		.getter = [] { return Inkogram::QuickReplies(); },
++		.setter = [](bool enabled) { Inkogram::SetQuickReplies(enabled); },
++		.icon = { &st::menuIconReply },
++		.keywords = { u"quick"_q, u"replies"_q, u"inkogram"_q },
++	});
++	builder.addButton({
++		.id = u"inkogram/quickRepliesFile"_q,
++		.title = rpl::single(u"Изменить быстрые ответы"_q),
++		.icon = { &st::menuIconEdit },
++		.onClick = [] { Inkogram::OpenQuickRepliesFile(); },
++	});
++	builder.addSkip();
++	builder.addDividerText(rpl::single(u"Превью в списке чатов размыты, пока не наведёте "
++		"на чат. Из ссылок перед отправкой удаляются utm-метки и другие "
++		"трекеры. Быстрые ответы: отправьте /команду из файла, и вместо "
++		"неё уйдёт готовый текст."_q));
++	builder.addSkip();
++}
++
+ void BuildOtherThings(SectionBuilder &builder) {
+ 	const auto controller = builder.controller();
+ 
+@@ -281,6 +322,7 @@ const auto kMeta = BuildHelper({
+ 	auto ayu = AyuSectionBuilder(builder);
+ 
+ 	builder.addSkip();
++	BuildInkogram(builder, ayu);
+ 	BuildDonations(builder);
+ 	builder.addSkip();
+ 	builder.addSubsectionTitle(tr::ayu_CategoryOther());
+diff --git a/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.cpp b/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.cpp
+index fb255e9..d6a4b12 100644
+--- a/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.cpp
++++ b/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.cpp
+@@ -25,6 +25,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ #include "ui/text/text_utilities.h"
+ #include "ui/painter.h"
+ #include "ui/power_saving.h"
++#include "ui/image/image_prepare.h"
++#include "inkogram/inkogram_settings.h"
+ #include "ui/rect.h"
+ 
+ #include "styles/style_dialogs.h"
+@@ -417,6 +419,28 @@ void MessageView::paint(
+ 	if (geometry.isEmpty()) {
+ 		return;
+ 	}
++	if (!_inkogramBlurPainting
++		&& !context.selected
++		&& !context.active
++		&& Inkogram::BlurPreviews()) {
++		const auto ratio = style::DevicePixelRatio();
++		auto image = QImage(
++			geometry.size() * ratio,
++			QImage::Format_ARGB32_Premultiplied);
++		image.setDevicePixelRatio(ratio);
++		image.fill(Qt::transparent);
++		{
++			auto q = Painter(&image);
++			q.translate(-geometry.topLeft());
++			_inkogramBlurPainting = true;
++			paint(q, geometry, context);
++			_inkogramBlurPainting = false;
++		}
++		auto blurred = Images::BlurLargeImage(std::move(image), 4 * ratio);
++		blurred.setDevicePixelRatio(ratio);
++		p.drawImage(geometry.topLeft(), blurred);
++		return;
++	}
+ 	_lastPaintGeometry = geometry;
+ 	p.setFont(st::dialogsTextFont);
+ 	p.setPen(context.active
+diff --git a/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.h b/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.h
+index d587d00..8460277 100644
+--- a/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.h
++++ b/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.h
+@@ -107,6 +107,7 @@ private:
+ 	mutable QRect _lastPaintGeometry;
+ 	mutable bool _hasPlainLinkAtBegin = false;
+ 	mutable bool _unreadMedia = false;
++	mutable bool _inkogramBlurPainting = false;
+ 
+ };
+ 

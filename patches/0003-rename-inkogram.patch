@@ -1,0 +1,263 @@
+diff --git a/Telegram/Resources/langs/lang.strings b/Telegram/Resources/langs/lang.strings
+index 0deee22..7ccba81 100644
+--- a/Telegram/Resources/langs/lang.strings
++++ b/Telegram/Resources/langs/lang.strings
+@@ -9636,7 +9636,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ 
+ // AyuGram keys generated
+ 
+-"ayu_AyuPreferences" = "AyuGram Preferences";
++"ayu_AyuPreferences" = "Inkogram Preferences";
+ "ayu_DocsText" = "Documentation";
+ "ayu_CategoryGeneral" = "General";
+ "ayu_CategoryAppearance" = "Appearance";
+diff --git a/Telegram/Resources/winrc/Telegram.rc b/Telegram/Resources/winrc/Telegram.rc
+index 5092f76..4b97c26 100644
+--- a/Telegram/Resources/winrc/Telegram.rc
++++ b/Telegram/Resources/winrc/Telegram.rc
+@@ -60,11 +60,11 @@ BEGIN
+     BEGIN
+         BLOCK "040904b0"
+         BEGIN
+-            VALUE "CompanyName", "Radolyn Labs"
+-            VALUE "FileDescription", "AyuGram Desktop"
++            VALUE "CompanyName", "gDev"
++            VALUE "FileDescription", "Inkogram Desktop"
+             VALUE "FileVersion", "7.5.1.0"
+             VALUE "LegalCopyright", "Copyright (C) 2014-2026"
+-            VALUE "ProductName", "AyuGram Desktop"
++            VALUE "ProductName", "Inkogram Desktop"
+             VALUE "ProductVersion", "7.5.1.0"
+         END
+     END
+diff --git a/Telegram/Resources/winrc/Updater.rc b/Telegram/Resources/winrc/Updater.rc
+index a51bbb3..998af3c 100644
+--- a/Telegram/Resources/winrc/Updater.rc
++++ b/Telegram/Resources/winrc/Updater.rc
+@@ -52,10 +52,10 @@ BEGIN
+         BLOCK "040904b0"
+         BEGIN
+             VALUE "CompanyName", "Radolyn Labs"
+-            VALUE "FileDescription", "AyuGram Desktop Updater"
++            VALUE "FileDescription", "Inkogram Desktop Updater"
+             VALUE "FileVersion", "7.5.1.0"
+             VALUE "LegalCopyright", "Copyright (C) 2014-2026"
+-            VALUE "ProductName", "AyuGram Desktop"
++            VALUE "ProductName", "Inkogram Desktop"
+             VALUE "ProductVersion", "7.5.1.0"
+         END
+     END
+diff --git a/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp b/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp
+index b184a9d..cbb482c 100644
+--- a/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp
++++ b/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp
+@@ -294,7 +294,7 @@ void AddAyuGramActions(
+ 	const auto topicId = topic ? topic->rootId().bare : 0;
+ 
+ 	addCallback(Window::PeerMenuCallback::Args{
+-		.text = u"AyuGram"_q,
++		.text = u"Inkogram"_q,
+ 		.handler = nullptr,
+ 		.icon = &st::menuIconGroupReactions,
+ 		.fillSubmenu = [=](not_null<Ui::PopupMenu*> menu) {
+diff --git a/Telegram/SourceFiles/ayu/ui/settings/settings_main.cpp b/Telegram/SourceFiles/ayu/ui/settings/settings_main.cpp
+index b0ece38..e6d1e1e 100644
+--- a/Telegram/SourceFiles/ayu/ui/settings/settings_main.cpp
++++ b/Telegram/SourceFiles/ayu/ui/settings/settings_main.cpp
+@@ -72,7 +72,7 @@ void BuildVersionInfo(SectionBuilder &builder) {
+ 			.widget = object_ptr<Ui::FlatLabel>(
+ 				ctx.container,
+ 				rpl::single(
+-					u"AyuGram Desktop v"_q
++					u"Inkogram Desktop v"_q
+ 						+ QString::fromLatin1(AppVersionStr)),
+ 				st::boxTitle),
+ 			.align = style::al_top,
+@@ -103,7 +103,7 @@ void BuildCategories(SectionBuilder &builder) {
+ 	builder.addSubsectionTitle(tr::ayu_CategoriesHeader());
+ 
+ 	builder.addSectionButton({
+-		.title = rpl::single(u"AyuGram"_q),
++		.title = rpl::single(u"Inkogram"_q),
+ 		.targetSection = AyuGhost::Id(),
+ 		.icon = { &st::menuIconGroupReactions },
+ 	});
+diff --git a/Telegram/SourceFiles/ayu/utils/windows_utils.cpp b/Telegram/SourceFiles/ayu/utils/windows_utils.cpp
+index f5c44b7..ed9077f 100644
+--- a/Telegram/SourceFiles/ayu/utils/windows_utils.cpp
++++ b/Telegram/SourceFiles/ayu/utils/windows_utils.cpp
+@@ -43,9 +43,9 @@ void ProcessLegacy(const QString &iconPath) {
+ 	const auto appdata = QDir::fromNativeSeparators(qgetenv("APPDATA"));
+ 	const auto pinned = appdata
+ 		+ u"/Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar/"_q;
+-	auto shortcut = pinned + u"AyuGram Desktop.lnk"_q;
++	auto shortcut = pinned + u"Inkogram Desktop.lnk"_q;
+ 	if (!QFile::exists(shortcut)) {
+-		shortcut = pinned + u"AyuGram.lnk"_q;
++		shortcut = pinned + u"Inkogram.lnk"_q;
+ 	}
+ 	if (!QFile::exists(shortcut)) {
+ 		return;
+@@ -124,9 +124,9 @@ void ProcessNewShortcuts(const QString &iconPath) {
+ 	}
+ 
+ 	const auto shortcuts = {
+-		path + u"AyuGram Desktop/AyuGram.lnk"_q,
+-		path + u"AyuGram/AyuGram.lnk"_q,
+-		path + u"AyuGram.lnk"_q,
++		path + u"Inkogram Desktop/Inkogram.lnk"_q,
++		path + u"Inkogram/Inkogram.lnk"_q,
++		path + u"Inkogram.lnk"_q,
+ 	};
+ 	for (const auto &shortcut : shortcuts) {
+ 		const auto native = QDir::toNativeSeparators(shortcut).toStdWString();
+diff --git a/Telegram/SourceFiles/core/version.h b/Telegram/SourceFiles/core/version.h
+index 0ac038d..9e59ace 100644
+--- a/Telegram/SourceFiles/core/version.h
++++ b/Telegram/SourceFiles/core/version.h
+@@ -18,10 +18,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ #endif // TDESKTOP_ALLOW_CLOSED_ALPHA
+ 
+ // used in Updater.cpp and Setup.iss for Windows
+-constexpr auto AppId = "{53F49750-6209-4FBF-9CA8-7A333C87D666}"_cs;
+-constexpr auto AppNameOld = "AyuGram for Windows"_cs;
+-constexpr auto AppName = "AyuGram Desktop"_cs;
+-constexpr auto AppFile = "AyuGram"_cs;
++constexpr auto AppId = "{2EF92B57-E296-43FD-9711-DC4109EEA552}"_cs;
++constexpr auto AppNameOld = "Inkogram for Windows"_cs;
++constexpr auto AppName = "Inkogram Desktop"_cs;
++constexpr auto AppFile = "Inkogram"_cs;
+ constexpr auto AppVersion = 7005001;
+ constexpr auto AppVersionStr = "7.5.1";
+ constexpr auto AppBetaVersion = false;
+diff --git a/Telegram/SourceFiles/history/history_item_helpers.cpp b/Telegram/SourceFiles/history/history_item_helpers.cpp
+index d03d9d9..c906a64 100644
+--- a/Telegram/SourceFiles/history/history_item_helpers.cpp
++++ b/Telegram/SourceFiles/history/history_item_helpers.cpp
+@@ -1486,7 +1486,7 @@ bool CanHoldItemNotification(not_null<const HistoryItem*> item) {
+ 	const auto siteLink = u"https://t.me/AyuGramReleases"_q;
+ 	auto result = TextWithEntities{
+ 		tr::lng_message_unsupported(tr::now, lt_link, siteLink)
+-			.replace(u"Telegram"_q, u"AyuGram"_q)
++			.replace(u"Telegram"_q, u"Inkogram"_q)
+ 	};
+ 	TextUtilities::ParseEntities(result, Ui::ItemTextNoMonoOptions().flags);
+ 	result.entities.push_front(
+diff --git a/Telegram/SourceFiles/platform/linux/main_window_linux.cpp b/Telegram/SourceFiles/platform/linux/main_window_linux.cpp
+index b964d9f..fb08b9a 100644
+--- a/Telegram/SourceFiles/platform/linux/main_window_linux.cpp
++++ b/Telegram/SourceFiles/platform/linux/main_window_linux.cpp
+@@ -221,7 +221,7 @@ void MainWindow::createGlobalMenu() {
+ 		});
+ 
+ 	auto quit = file->addAction(
+-		tr::lng_mac_menu_quit_telegram(tr::now, lt_telegram, u"AyuGram"_q),
++		tr::lng_mac_menu_quit_telegram(tr::now, lt_telegram, u"Inkogram"_q),
+ 		this,
+ 		[=] { quitFromTray(); },
+ 		QKeySequence::Quit);
+@@ -420,7 +420,7 @@ void MainWindow::createGlobalMenu() {
+ 		tr::lng_mac_menu_about_telegram(
+ 			tr::now,
+ 			lt_telegram,
+-			u"AyuGram"_q),
++			u"Inkogram"_q),
+ 		[=] {
+ 			ensureWindowShown();
+ 			controller().show(Box(AboutBox, sessionController()));
+diff --git a/Telegram/SourceFiles/platform/win/windows_app_user_model_id.cpp b/Telegram/SourceFiles/platform/win/windows_app_user_model_id.cpp
+index 59b1f01..d5d1877 100644
+--- a/Telegram/SourceFiles/platform/win/windows_app_user_model_id.cpp
++++ b/Telegram/SourceFiles/platform/win/windows_app_user_model_id.cpp
+@@ -26,9 +26,9 @@ const PROPERTYKEY pkey_AppUserModel_StartPinOption = { { 0x9F4C2855, 0x9F79, 0x4
+ const PROPERTYKEY pkey_AppUserModel_ToastActivator = { { 0x9F4C2855, 0x9F79, 0x4B39, { 0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3 } }, 26 };
+ 
+ #ifdef OS_WIN_STORE
+-const WCHAR AppUserModelIdBase[] = L"AyuGram.AyuGramDesktop.Store";
++const WCHAR AppUserModelIdBase[] = L"gDev.InkogramDesktop.Store";
+ #else // OS_WIN_STORE
+-const WCHAR AppUserModelIdBase[] = L"AyuGram.AyuGramDesktop";
++const WCHAR AppUserModelIdBase[] = L"gDev.InkogramDesktop";
+ #endif // OS_WIN_STORE
+ 
+ } // namespace
+@@ -213,7 +213,7 @@ void CleanupShortcut() {
+ 		return;
+ 	}
+ 
+-	QString path = systemShortcutPath() + u"AyuGram.lnk"_q;
++	QString path = systemShortcutPath() + u"Inkogram.lnk"_q;
+ 	std::wstring p = QDir::toNativeSeparators(path).toStdWString();
+ 
+ 	DWORD attributes = GetFileAttributes(p.c_str());
+@@ -345,8 +345,8 @@ bool checkInstalled(QString path = {}) {
+ 		}
+ 	}
+ 
+-	const auto installed = u"AyuGram Desktop/AyuGram.lnk"_q;
+-	const auto old = u"AyuGram for Windows/AyuGram.lnk"_q;
++	const auto installed = u"Inkogram Desktop/Inkogram.lnk"_q;
++	const auto old = u"Inkogram for Windows/Inkogram.lnk"_q;
+ 	return validateShortcutAt(path + installed)
+ 		|| validateShortcutAt(path + old);
+ }
+@@ -358,7 +358,7 @@ bool ValidateShortcut() {
+ 	}
+ 
+ 	if (cAlphaVersion()) {
+-		path += u"AyuGramAlpha.lnk"_q;
++		path += u"InkogramAlpha.lnk"_q;
+ 		if (validateShortcutAt(path)) {
+ 			return true;
+ 		}
+@@ -367,7 +367,7 @@ bool ValidateShortcut() {
+ 			return true;
+ 		}
+ 
+-		path += u"AyuGram.lnk"_q;
++		path += u"Inkogram.lnk"_q;
+ 		if (validateShortcutAt(path)) {
+ 			return true;
+ 		}
+diff --git a/Telegram/SourceFiles/tray.cpp b/Telegram/SourceFiles/tray.cpp
+index 0532258..19b0abb 100644
+--- a/Telegram/SourceFiles/tray.cpp
++++ b/Telegram/SourceFiles/tray.cpp
+@@ -103,7 +103,7 @@ void Tray::rebuildMenu() {
+ 				? tr::lng_minimize_to_tray(tr::now)
+ 				: tr::lng_open_from_tray(tr::now).replace(
+ 					u"Telegram"_q,
+-					u"AyuGram"_q);
++					u"Inkogram"_q);
+ 		});
+ 
+ 		_tray.addAction(
+@@ -165,7 +165,7 @@ void Tray::rebuildMenu() {
+ 	) | rpl::map([] {
+ 		return tr::lng_quit_from_tray(tr::now).replace(
+ 			u"Telegram"_q,
+-			u"AyuGram"_q);
++			u"Inkogram"_q);
+ 	});
+ 	_tray.addAction(std::move(quitText), [] { Core::Quit(); });
+ 
+diff --git a/Telegram/build/setup.iss b/Telegram/build/setup.iss
+index f062c72..e6fedfd 100644
+--- a/Telegram/build/setup.iss
++++ b/Telegram/build/setup.iss
+@@ -1,9 +1,9 @@
+-#define MyAppShortName "AyuGram"
+-#define MyAppName "AyuGram Desktop"
+-#define MyAppPublisher "Radolyn Labs"
+-#define MyAppURL "https://github.com/AyuGram"
+-#define MyAppExeName "AyuGram.exe"
+-#define MyAppId "53F49750-6209-4FBF-9CA8-7A333C87D666"
++#define MyAppShortName "Inkogram"
++#define MyAppName "Inkogram Desktop"
++#define MyAppPublisher "gDev"
++#define MyAppURL "https://github.com/gdev49df/inkogram"
++#define MyAppExeName "Inkogram.exe"
++#define MyAppId "2EF92B57-E296-43FD-9711-DC4109EEA552"
+ #define CurrentYear GetDateTimeString('yyyy','','')
+ 
+ [Setup]
