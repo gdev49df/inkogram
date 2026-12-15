@@ -63,6 +63,12 @@ void MarkCacheCleared();
 
 [[nodiscard]] bool CheckUpdates();
 void SetCheckUpdates(bool enabled);
+// Smooth mouse-wheel scrolling.
+[[nodiscard]] bool SmoothScroll();
+void SetSmoothScroll(bool enabled);
+// Interface animations: 0 - normal, 1 - smooth (slower), 2 - off.
+[[nodiscard]] int AnimationMode();
+void SetAnimationMode(int mode);
 [[nodiscard]] qint64 LastUpdateCheck();
 void MarkUpdateChecked();
 [[nodiscard]] QString NotifiedVersion();

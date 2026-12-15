@@ -38,6 +38,8 @@ struct Values {
 	bool hideLocked = true;
 	bool forwardNoAuthor = false;
 	bool checkUpdates = true;
+	bool smoothScroll = true;
+	int animationMode = 0;
 	qint64 lastUpdateCheck = 0;
 	QString notifiedVersion;
 	int autoLockMinutes = 0;
@@ -84,6 +86,12 @@ void Load() {
 		State.forwardNoAuthor);
 	State.checkUpdates = object.value(u"checkUpdates"_q).toBool(
 		State.checkUpdates);
+	State.smoothScroll = object.value(u"smoothScroll"_q).toBool(
+		State.smoothScroll);
+	State.animationMode = std::clamp(
+		object.value(u"animationMode"_q).toInt(State.animationMode),
+		0,
+		2);
 	State.lastUpdateCheck = object.value(u"lastUpdateCheck"_q).toString(
 		).toLongLong();
 	State.notifiedVersion = object.value(u"notifiedVersion"_q).toString();
@@ -129,6 +137,8 @@ void Save() {
 	object.insert(u"forwardNoAuthor"_q, State.forwardNoAuthor);
 	object.insert(u"autoLockMinutes"_q, State.autoLockMinutes);
 	object.insert(u"checkUpdates"_q, State.checkUpdates);
+	object.insert(u"smoothScroll"_q, State.smoothScroll);
+	object.insert(u"animationMode"_q, State.animationMode);
 	object.insert(
 		u"lastUpdateCheck"_q,
 		QString::number(State.lastUpdateCheck));
@@ -508,6 +518,28 @@ bool CheckUpdates() {
 void SetCheckUpdates(bool enabled) {
 	Load();
 	State.checkUpdates = enabled;
+	Save();
+}
+
+bool SmoothScroll() {
+	Load();
+	return State.smoothScroll;
+}
+
+void SetSmoothScroll(bool enabled) {
+	Load();
+	State.smoothScroll = enabled;
+	Save();
+}
+
+int AnimationMode() {
+	Load();
+	return State.animationMode;
+}
+
+void SetAnimationMode(int mode) {
+	Load();
+	State.animationMode = std::clamp(mode, 0, 2);
 	Save();
 }
 

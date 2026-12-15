@@ -20,12 +20,18 @@
 #include "main/main_account.h"
 #include "main/main_domain.h"
 #include "main/main_session.h"
+#include "settings/settings_common.h"
 #include "ui/boxes/confirm_box.h"
+#include "ui/effects/animation_value.h"
+#include "ui/effects/animations.h"
+#include "ui/layers/box_content.h"
 #include "ui/layers/generic_box.h"
+#include "ui/power_saving.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/popup_menu.h"
+#include "ui/widgets/scroll_area.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
 
@@ -37,6 +43,9 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QUrl>
 #include <QtGui/QDesktopServices>
+#include <QtCore/QPointer>
+#include <QtGui/QWheelEvent>
+#include <QtWidgets/QScrollBar>
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
 #include <QtNetwork/QNetworkRequest>
@@ -45,7 +54,10 @@
 #include <QtCore/QDir>
 #include <QtCore/QStandardPaths>
 
+#include <algorithm>
+#include <cmath>
 #include <ctime>
+#include <memory>
 
 namespace Inkogram {
 namespace {
@@ -129,6 +141,109 @@ void CacheClean() {
 	MarkCacheCleared();
 }
 
+constexpr auto kWheelStep = 96;
+constexpr auto kWheelDuration = crl::time(190);
+
+void ApplyAnimationMode() {
+	const auto mode = AnimationMode();
+	anim::SetSlowMultiplier((mode == 1) ? 2 : 1);
+	anim::SetDisabled(
+		(mode == 2) || PowerSaving::On(PowerSaving::kAnimations));
+}
+
+// Smoothing is limited to settings pages and dialog boxes: the chat
+// message list has its own wheel handling that must stay untouched.
+[[nodiscard]] bool InSmoothPlace(QWidget *widget) {
+	for (; widget; widget = widget->parentWidget()) {
+		if (dynamic_cast<Settings::AbstractSection*>(widget)
+			|| dynamic_cast<Ui::BoxContent*>(widget)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// Turns jumpy mouse-wheel steps into one eased scroll animation.
+class SmoothWheel final : public QObject {
+public:
+	bool eventFilter(QObject *object, QEvent *event) override {
+		if (event->type() != QEvent::Wheel
+			|| !SmoothScroll()
+			|| anim::Disabled()) {
+			return false;
+		}
+		const auto wheel = static_cast<QWheelEvent*>(event);
+		const auto delta = wheel->angleDelta();
+		if (wheel->phase() != Qt::NoScrollPhase
+			|| !wheel->pixelDelta().isNull()
+			|| wheel->modifiers() != Qt::NoModifier
+			|| delta.x() != 0
+			|| delta.y() == 0
+			|| (delta.y() % 120) != 0) {
+			// Touchpads, horizontal scroll and Ctrl/Shift combos go the usual way.
+			return false;
+		}
+		auto widget = qobject_cast<QWidget*>(object);
+		if (!InSmoothPlace(widget)) {
+			return false;
+		}
+		for (; widget; widget = widget->parentWidget()) {
+			const auto area = dynamic_cast<Ui::ScrollArea*>(widget);
+			if (!area) {
+				continue;
+			}
+			const auto max = area->scrollTopMax();
+			if (max <= 0) {
+				continue;
+			}
+			auto &state = stateFor(area);
+			const auto base = state.animation.animating()
+				? state.to
+				: area->scrollTop();
+			const auto steps = -(delta.y() / 120);
+			if ((steps < 0 && base <= 0) || (steps > 0 && base >= max)) {
+				continue;
+			}
+			state.from = area->scrollTop();
+			state.to = std::clamp(base + steps * kWheelStep, 0, max);
+			const auto state_ptr = &state;
+			const auto guard = QPointer<Ui::ScrollArea>(area);
+			state.animation.start([=](float64 value) {
+				if (guard) {
+					guard->verticalScrollBar()->setValue(
+						state_ptr->from + int(std::round(
+							(state_ptr->to - state_ptr->from) * value)));
+				}
+			}, 0., 1., kWheelDuration, anim::easeOutCubic);
+			event->accept();
+			return true;
+		}
+		return false;
+	}
+
+private:
+	struct State {
+		Ui::Animations::Simple animation;
+		int from = 0;
+		int to = 0;
+	};
+
+	State &stateFor(not_null<Ui::ScrollArea*> area) {
+		auto &state = _states[area.get()];
+		if (!state) {
+			state = std::make_unique<State>();
+			const auto raw = area.get();
+			QObject::connect(raw, &QObject::destroyed, this, [=] {
+				_states.erase(raw);
+			});
+		}
+		return *state;
+	}
+
+	std::map<Ui::ScrollArea*, std::unique_ptr<State>> _states;
+
+};
+
 void AutoCheckUpdates() {
 	if (!CheckUpdates()) {
 		return;
@@ -175,7 +290,9 @@ void StartBackgroundTasks() {
 		return;
 	}
 	started = true;
-	// Intentionally never destroyed: lives until the process exits.
+	ApplyAnimationMode();
+	// Intentionally never destroyed: live until the process exits.
+	QGuiApplication::instance()->installEventFilter(new SmoothWheel);
 	const auto timer = new base::Timer([] { ScanAll(); });
 	timer->callEach(kScanInterval);
 }
@@ -459,6 +576,29 @@ void ShowSettingsHub(not_null<Window::SessionController*> controller) {
 						SetCacheClearDays(value);
 						ShowSettingsHub(controller);
 					});
+			});
+
+		addTitle(QString::fromUtf8("Анимации"));
+		addLink(
+			QString::fromUtf8("Плавная прокрутка колесом мыши: ")
+				+ (SmoothScroll()
+					? QString::fromUtf8("вкл")
+					: QString::fromUtf8("выкл")),
+			[=] {
+				SetSmoothScroll(!SmoothScroll());
+				reopen();
+			});
+		addLink(
+			QString::fromUtf8("Анимации интерфейса: ")
+				+ ((AnimationMode() == 0)
+					? QString::fromUtf8("обычные")
+					: (AnimationMode() == 1)
+					? QString::fromUtf8("плавные (медленнее)")
+					: QString::fromUtf8("выключены")),
+			[=] {
+				SetAnimationMode((AnimationMode() + 1) % 3);
+				ApplyAnimationMode();
+				reopen();
 			});
 
 		addTitle(QString::fromUtf8("Обновления"));
