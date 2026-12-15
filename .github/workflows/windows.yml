@@ -168,6 +168,34 @@ jobs:
           path: ${{ env.LibrariesPath }}
           key: ${{ runner.os }}-x64-libs-${{ env.CACHE_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
 
+      - name: Restore build cache.
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ env.TBUILD }}\tdesktop\out
+            !${{ env.TBUILD }}\tdesktop\out\**\*.pdb
+          key: ${{ runner.os }}-x64-build-${{ env.CACHE_KEY }}-${{ github.run_id }}
+          restore-keys: |
+            ${{ runner.os }}-x64-build-${{ env.CACHE_KEY }}-
+
+      - name: Mark unchanged sources as old.
+        shell: bash
+        run: |
+          # MSBuild пересобирает файл, если исходник новее объектного файла.
+          # Исходники каждый раз готовятся заново, поэтому те, чей текст не
+          # изменился с прошлой успешной сборки, получают старую дату.
+          cd "$TBUILD/tdesktop"
+          find . -path ./out -prune -o -name .git -prune -o -type f -print0 \
+            | xargs -0 sha256sum | sed 's|  \./|  |' | LC_ALL=C sort -k2 > /tmp/manifest-new.txt
+          wc -l < /tmp/manifest-new.txt
+          if [ -f out/inkogram-manifest.txt ]; then
+            LC_ALL=C comm -12 out/inkogram-manifest.txt /tmp/manifest-new.txt | cut -c67- > /tmp/unchanged.txt
+            echo "unchanged: $(wc -l < /tmp/unchanged.txt)"
+            tr '\n' '\0' < /tmp/unchanged.txt | xargs -0 touch -d '2020-01-01 00:00:00 UTC'
+          else
+            echo "no previous manifest: full build"
+          fi
+
       - name: Inkogram build.
         run: |
           cd %TBUILD%\tdesktop\Telegram
@@ -192,6 +220,21 @@ jobs:
           echo Retry build, attempt %ATTEMPT% failed.
           goto build
           :built
+
+      - name: Write build manifest.
+        if: success()
+        shell: bash
+        run: cp /tmp/manifest-new.txt "$TBUILD/tdesktop/out/inkogram-manifest.txt"
+
+      - name: Save build cache.
+        if: success()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ env.TBUILD }}\tdesktop\out
+            !${{ env.TBUILD }}\tdesktop\out\**\*.pdb
+          key: ${{ runner.os }}-x64-build-${{ env.CACHE_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Pack portable version.
         shell: pwsh
