@@ -1,0 +1,129 @@
+diff --git a/Telegram/Resources/qrc/telegram/telegram.qrc b/Telegram/Resources/qrc/telegram/telegram.qrc
+index 7cc6232..5d5857e 100644
+--- a/Telegram/Resources/qrc/telegram/telegram.qrc
++++ b/Telegram/Resources/qrc/telegram/telegram.qrc
+@@ -25,6 +25,7 @@
+     <file alias="day-blue.tdesktop-theme">../../day-blue.tdesktop-theme</file>
+     <file alias="night.tdesktop-theme">../../night.tdesktop-theme</file>
+     <file alias="night-green.tdesktop-theme">../../night-green.tdesktop-theme</file>
++    <file alias="inkogram.tdesktop-theme">../../inkogram.tdesktop-theme</file>
+     <file alias="day-custom-base.tdesktop-theme">../../day-custom-base.tdesktop-theme</file>
+     <file alias="night-custom-base.tdesktop-theme">../../night-custom-base.tdesktop-theme</file>
+     <file alias="icons/calls/hands.lottie">../../icons/calls/hands.lottie</file>
+diff --git a/Telegram/SourceFiles/ayu/ayu_settings.cpp b/Telegram/SourceFiles/ayu/ayu_settings.cpp
+index a304d82..b1c5db7 100644
+--- a/Telegram/SourceFiles/ayu/ayu_settings.cpp
++++ b/Telegram/SourceFiles/ayu/ayu_settings.cpp
+@@ -567,7 +567,7 @@ void AyuSettings::validate() {
+ 	validateRange(_avatarCorners, 0, AyuUiSettings::kMaxAvatarCorners, defaults._avatarCorners);
+ 
+ 	const auto embeddedType = _messageShotSettings._embeddedThemeType.current();
+-	const auto embeddedTypeValid = (embeddedType == -1) || (embeddedType >= 0 && embeddedType <= 3); // from Window::Theme::EmbeddedType::DayBlue to Window::Theme::EmbeddedType::NightGreen
++	const auto embeddedTypeValid = (embeddedType == -1) || (embeddedType >= 0 && embeddedType <= 4); // from Window::Theme::EmbeddedType::DayBlue to Window::Theme::EmbeddedType::Inkogram
+ 	if (!embeddedTypeValid) {
+ 		_messageShotSettings._embeddedThemeType = defaults._messageShotSettings._embeddedThemeType.current();
+ 		_messageShotSettings._embeddedThemeAccentColor = defaults._messageShotSettings._embeddedThemeAccentColor.current();
+diff --git a/Telegram/SourceFiles/ayu/features/message_shot/message_shot_theme_state.cpp b/Telegram/SourceFiles/ayu/features/message_shot/message_shot_theme_state.cpp
+index c1df978..ba67b3a 100644
+--- a/Telegram/SourceFiles/ayu/features/message_shot/message_shot_theme_state.cpp
++++ b/Telegram/SourceFiles/ayu/features/message_shot/message_shot_theme_state.cpp
+@@ -356,6 +356,8 @@ QString embeddedThemeDisplayName(Window::Theme::EmbeddedType type) {
+ 		return tr::lng_settings_theme_tinted(tr::now);
+ 	case Window::Theme::EmbeddedType::NightGreen:
+ 		return tr::lng_settings_theme_night(tr::now);
++	case Window::Theme::EmbeddedType::Inkogram:
++		return u"Inkogram"_q;
+ 	}
+ 	return tr::ayu_MessageShotThemeDefault(tr::now);
+ }
+diff --git a/Telegram/SourceFiles/test/test_widget_stress_live.cpp b/Telegram/SourceFiles/test/test_widget_stress_live.cpp
+index bbfa83e..3cb8807 100644
+--- a/Telegram/SourceFiles/test/test_widget_stress_live.cpp
++++ b/Telegram/SourceFiles/test/test_widget_stress_live.cpp
+@@ -570,6 +570,7 @@ void ObserveDesktopStop(const LiveState &state, LiveLevel &level) {
+ 	case Type::Default: return u"default"_q;
+ 	case Type::Night: return u"night"_q;
+ 	case Type::NightGreen: return u"night-green"_q;
++	case Type::Inkogram: return u"inkogram"_q;
+ 	}
+ 	return u"unknown"_q;
+ }
+diff --git a/Telegram/SourceFiles/window/themes/window_themes_embedded.cpp b/Telegram/SourceFiles/window/themes/window_themes_embedded.cpp
+index 000a0be..f0cc447 100644
+--- a/Telegram/SourceFiles/window/themes/window_themes_embedded.cpp
++++ b/Telegram/SourceFiles/window/themes/window_themes_embedded.cpp
+@@ -28,7 +28,7 @@ namespace Window {
+ namespace Theme {
+ namespace {
+ 
+-constexpr auto kMaxAccentColors = 4;
++constexpr auto kMaxAccentColors = 5;
+ constexpr auto kDayBaseFile = ":/gui/day-custom-base.tdesktop-theme"_cs;
+ constexpr auto kNightBaseFile = ":/gui/night-custom-base.tdesktop-theme"_cs;
+ 
+@@ -270,6 +270,9 @@ style::colorizer ColorizerFrom(
+ 		} };
+ 		result.lightnessMin = 64;
+ 		break;
++	case EmbeddedType::Inkogram:
++		result.lightnessMin = 64;
++		break;
+ 	}
+ 	ApplyColorizerAccent(result, color);
+ 	return result;
+@@ -401,6 +404,17 @@ std::vector<EmbeddedScheme> EmbeddedThemes() {
+ 			":/gui/night-green.tdesktop-theme",
+ 			qColor("3fc1b0")
+ 		},
++		EmbeddedScheme{
++			EmbeddedType::Inkogram,
++			qColor("1f1c3d"),
++			qColor("6a63e0"),
++			qColor("5b5785"),
++			qColor("5b5785"),
++			qColor("6a63e0"),
++			rpl::single(u"Inkogram"_q),
++			":/gui/inkogram.tdesktop-theme",
++			qColor("4f49c1")
++		},
+ 	};
+ }
+ 
+@@ -453,6 +467,17 @@ std::vector<QColor> DefaultAccentColors(EmbeddedType type) {
+ 			qColor("7b8799"),
+ 			qColor("cbac67"),
+ 		};
++	case EmbeddedType::Inkogram:
++		return {
++			qColor("6a63e0"),
++			qColor("58bfe8"),
++			qColor("4e9c57"),
++			qColor("aa6084"),
++			qColor("a46d3c"),
++			qColor("ab5149"),
++			qColor("697b97"),
++			qColor("9b834b"),
++		};
+ 	}
+ 	Unexpected("Type in Window::Theme::AccentColors.");
+ }
+@@ -758,6 +783,7 @@ bool AccentColors::setFromSerialized(const QByteArray &serialized) {
+ 		case EmbeddedType::DayBlue:
+ 		case EmbeddedType::Night:
+ 		case EmbeddedType::NightGreen:
++		case EmbeddedType::Inkogram:
+ 			data.emplace(uncheckedType, color);
+ 			break;
+ 		default:
+diff --git a/Telegram/SourceFiles/window/themes/window_themes_embedded.h b/Telegram/SourceFiles/window/themes/window_themes_embedded.h
+index 85b2813..6377b13 100644
+--- a/Telegram/SourceFiles/window/themes/window_themes_embedded.h
++++ b/Telegram/SourceFiles/window/themes/window_themes_embedded.h
+@@ -24,6 +24,7 @@ enum class EmbeddedType {
+ 	Default,
+ 	Night,
+ 	NightGreen,
++	Inkogram,
+ };
+ 
+ struct EmbeddedScheme {
