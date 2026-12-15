@@ -1,11 +1,20 @@
 diff --git a/Telegram/build/prepare/prepare.py b/Telegram/build/prepare/prepare.py
 --- a/Telegram/build/prepare/prepare.py
 +++ b/Telegram/build/prepare/prepare.py
-@@ -2076,6 +2076,7 @@
+@@ -2076,6 +2076,8 @@
  win:
      cargo new --lib --vcs none tdesktop_rust
      cd tdesktop_rust
 +    copy ..\\wallet-engine\\Cargo.lock Cargo.lock
++    cargo add --path ..\\wallet-engine
      echo pub use ::tlottie;> src\\lib.rs
      echo pub use ::wallet_engine;>> src\\lib.rs
      echo pub use ::tinyasr;>> src\\lib.rs
+@@ -2083,7 +2085,6 @@
+     echo pub use ::tmath_c;>> src\\lib.rs
+     echo pub use ::tmarkdown_c;>> src\\lib.rs
+     cargo add --path ..\\tlottie --features c-api
+-    cargo add --path ..\\wallet-engine
+     cargo add --path ..\\tinyasr --features c-api
+     cargo add --path ..\\tinylid --features c-api
+     cargo add --path ..\\tmath\\ffi
