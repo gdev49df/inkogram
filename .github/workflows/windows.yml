@@ -181,7 +181,7 @@ jobs:
           -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
           if errorlevel 1 exit /b 1
 
-          cmake --build ..\out --config Release --parallel --target Telegram
+          cmake --build ..\out --config Release --parallel 2 --target Telegram -- /p:CL_MPCount=2
 
       - name: Pack portable version.
         shell: pwsh

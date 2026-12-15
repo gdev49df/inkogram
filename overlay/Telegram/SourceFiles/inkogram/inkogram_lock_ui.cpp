@@ -17,6 +17,7 @@
 #include "ui/layers/generic_box.h"
 #include "ui/widgets/fields/password_input.h"
 #include "ui/widgets/labels.h"
+#include "ui/wrap/padding_wrap.h"
 #include "window/window_session_controller.h"
 
 #include "styles/style_layers.h"
@@ -42,21 +43,25 @@ void PasswordBox(
 			st::boxLabel),
 		st::boxRowPadding);
 
-	const auto &fieldSt = st::settingLocalPasscodeInputField;
-	const auto first = box->addRow(
-		object_ptr<Ui::PasswordInput>(
-			box,
-			fieldSt,
-			rpl::single(QString::fromUtf8("Пароль"))),
-		st::boxRowPadding);
+	const auto fieldHeight = st::settingLocalPasscodeInputField.heightMin;
+	const auto addField = [&](const QString &placeholder) {
+		const auto row = box->addRow(
+			object_ptr<Ui::FixedHeightWidget>(box, fieldHeight),
+			st::boxRowPadding);
+		const auto field = Ui::CreateChild<Ui::PasswordInput>(
+			row,
+			st::settingLocalPasscodeInputField,
+			rpl::single(placeholder));
+		row->widthValue(
+		) | rpl::on_next([=](int width) {
+			field->setGeometry(0, 0, width, fieldHeight);
+		}, field->lifetime());
+		return field;
+	};
+	const auto first = addField(QString::fromUtf8("Пароль"));
 	const auto second = confirm
-		? box->addRow(
-			object_ptr<Ui::PasswordInput>(
-				box,
-				fieldSt,
-				rpl::single(QString::fromUtf8("Повторите пароль"))),
-			st::boxRowPadding)
-		: nullptr;
+		? addField(QString::fromUtf8("Повторите пароль"))
+		: static_cast<Ui::PasswordInput*>(nullptr);
 	const auto error = box->addRow(
 		object_ptr<Ui::FlatLabel>(
 			box,
