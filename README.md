@@ -1,81 +1,52 @@
-<p align="center">
-  <img src="assets/readme/banner.svg" width="100%" alt="Inkogram — десктопный клиент Telegram с упором на приватность">
-</p>
+<div align="center">
 
-<p align="center">
-  <a href="https://github.com/gdev49df/inkogram/releases"><img src="https://img.shields.io/badge/Windows-скачать-6A63E0?style=for-the-badge&logo=windows&logoColor=white" alt="Windows"></a>
-  <a href="https://github.com/AyuGram/AyuGramDesktop"><img src="https://img.shields.io/badge/основа-AyuGram%20Desktop-2B2766?style=for-the-badge" alt="Основа: AyuGram Desktop"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/лицензия-GPL--3.0-2B2766?style=for-the-badge" alt="GPL-3.0"></a>
-</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg"><img src="docs/readme/hero-light.svg" width="100%" alt="Inkogram — форк AyuGram Desktop"></picture>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/C%2B%2B-20-16143A?style=flat-square&logo=cplusplus&logoColor=white" alt="C++20">
-  <img src="https://img.shields.io/badge/Qt-6-16143A?style=flat-square&logo=qt&logoColor=white" alt="Qt 6">
-  <img src="https://img.shields.io/badge/CMake-сборка-16143A?style=flat-square&logo=cmake&logoColor=white" alt="CMake">
-  <img src="https://img.shields.io/github/last-commit/gdev49df/inkogram?style=flat-square&color=6A63E0&label=обновлён" alt="Последнее обновление">
-</p>
+<a href="https://github.com/gdev49df/inkogram/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/bar-1-dark.svg"><img src="docs/readme/bar-1-light.svg" width="31%" alt="Релизы"></picture></a><a href="https://github.com/AyuGram/AyuGramDesktop"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/bar-2-dark.svg"><img src="docs/readme/bar-2-light.svg" width="31%" alt="AyuGram"></picture></a><a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/bar-3-dark.svg"><img src="docs/readme/bar-3-light.svg" width="31%" alt="GPL-3.0"></picture></a>
 
----
+<a href="https://github.com/gdev49df/inkogram"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/github/v/release/gdev49df/inkogram?style=for-the-badge&label=Версия&include_prereleases&labelColor=16152b&color=7a74e8"><img src="https://img.shields.io/github/v/release/gdev49df/inkogram?style=for-the-badge&label=Версия&include_prereleases&labelColor=eceaff&color=4f49c1" alt="Версия"></picture></a>&nbsp;<a href="https://github.com/gdev49df/inkogram"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/github/downloads/gdev49df/inkogram/total?style=for-the-badge&label=Загрузки&labelColor=16152b&color=7a74e8"><img src="https://img.shields.io/github/downloads/gdev49df/inkogram/total?style=for-the-badge&label=Загрузки&labelColor=eceaff&color=4f49c1" alt="Загрузки"></picture></a>&nbsp;<a href="https://github.com/gdev49df/inkogram"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/github/stars/gdev49df/inkogram?style=for-the-badge&label=Звёзды&labelColor=16152b&color=7a74e8"><img src="https://img.shields.io/github/stars/gdev49df/inkogram?style=for-the-badge&label=Звёзды&labelColor=eceaff&color=4f49c1" alt="Звёзды"></picture></a>&nbsp;<a href="https://github.com/gdev49df/inkogram"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/github/actions/workflow/status/gdev49df/inkogram/windows.yml?style=for-the-badge&label=Windows%20CI&labelColor=16152b&color=7a74e8"><img src="https://img.shields.io/github/actions/workflow/status/gdev49df/inkogram/windows.yml?style=for-the-badge&label=Windows%20CI&labelColor=eceaff&color=4f49c1" alt="Windows%20CI"></picture></a>
 
-## ✦ Главное в Inkogram
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hdr-about-dark.svg"><img src="docs/readme/hdr-about-light.svg" width="100%" alt="Главное в Inkogram"></picture>
 
-- 🕶 **Приватность в основе.** Размытие превью в списке чатов и очистка ссылок от трекеров. Из AyuGram — режим-призрак, сохранение удалённых сообщений и режим стримера. Дальше: пароль на отдельный чат, скрытая папка и кнопка паники.
-- ⚡ **Быстрые ответы.** Отправьте `/команду`, и вместо неё уйдёт заготовленный текст. Без Telegram Premium.
-- 🖋 **Свой стиль.** Иконка-капля в маске и тёмная чернильно-индиго тема «Inkogram» прямо в настройках.
-- 🧩 **Открытый код.** GPL-3.0, все изменения Inkogram лежат в этом репозитории в виде патчей.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/about-dark.svg"><img src="docs/readme/about-light.svg" width="100%" alt="Что внутри"></picture>
 
-## 🖼 Скриншоты
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hdr-screens-dark.svg"><img src="docs/readme/hdr-screens-light.svg" width="100%" alt="Скриншоты"></picture>
 
-> Появятся после первой сборки Windows-версии.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/screens-dark.svg"><img src="docs/readme/screens-light.svg" width="100%" alt="Скриншоты появятся после первой сборки"></picture>
 
-## ⚡ Возможности
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hdr-features-dark.svg"><img src="docs/readme/hdr-features-light.svg" width="100%" alt="Возможности"></picture>
 
-<p align="center">
-  <img src="assets/readme/features.svg" width="100%" alt="Возможности Inkogram">
-</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/feat-1-dark.svg"><img src="docs/readme/feat-1-light.svg" width="49%" alt="Блок 1"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/feat-2-dark.svg"><img src="docs/readme/feat-2-light.svg" width="49%" alt="Блок 2"></picture>
 
-<table>
-  <tr>
-    <td>🟢 <b>Готово</b></td>
-    <td>Сделано в Inkogram</td>
-  </tr>
-  <tr>
-    <td>🟢 <b>Новое в v1.1</b></td>
-    <td>Последние добавленные функции</td>
-  </tr>
-  <tr>
-    <td>🔵 <b>Из AyuGram</b></td>
-    <td>Досталось от основы, работает из коробки</td>
-  </tr>
-  <tr>
-    <td>🟠 <b>В планах</b></td>
-    <td>Следующие версии</td>
-  </tr>
-</table>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/feat-3-dark.svg"><img src="docs/readme/feat-3-light.svg" width="49%" alt="Блок 3"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/feat-4-dark.svg"><img src="docs/readme/feat-4-light.svg" width="49%" alt="Блок 4"></picture>
 
-## 📦 Установка
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/feat-5-dark.svg"><img src="docs/readme/feat-5-light.svg" width="49%" alt="Блок 5"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/feat-6-dark.svg"><img src="docs/readme/feat-6-light.svg" width="49%" alt="Блок 6"></picture>
 
-<table>
-  <tr>
-    <td><b>Windows</b></td>
-    <td>Portable-версия (zip) в <a href="https://github.com/gdev49df/inkogram/releases">Releases</a>. Распакуйте и запустите <code>Inkogram.exe</code>.</td>
-  </tr>
-  <tr>
-    <td><b>Linux</b></td>
-    <td>Пока только сборка из исходников (см. ниже).</td>
-  </tr>
-</table>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/wave-dark.svg"><img src="docs/readme/wave-light.svg" width="100%" alt=""></picture>
 
-<p align="center">
-  <a href="https://github.com/gdev49df/inkogram/releases/latest"><img src="https://img.shields.io/badge/⬇%20Скачать%20для%20Windows-6A63E0?style=for-the-badge" alt="Скачать для Windows"></a>
-  <a href="https://github.com/gdev49df/inkogram/releases"><img src="https://img.shields.io/badge/Все%20релизы-2B2766?style=for-the-badge" alt="Все релизы"></a>
-</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hdr-install-dark.svg"><img src="docs/readme/hdr-install-light.svg" width="100%" alt="Установка Inkogram"></picture>
 
-### Как обновиться
+<a href="https://github.com/gdev49df/inkogram/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-download-dark.svg"><img src="docs/readme/btn-download-light.svg" width="auto" alt="Скачать для Windows"></picture></a>&nbsp;&nbsp;<a href="https://github.com/gdev49df/inkogram/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-releases-dark.svg"><img src="docs/readme/btn-releases-light.svg" width="auto" alt="Все релизы"></picture></a>
+
+</div>
+
+| Система | Как установить |
+|---|---|
+| **Windows** | Portable-версия (zip) в [Releases](https://github.com/gdev49df/inkogram/releases). Распакуйте и запустите `Inkogram.exe`. |
+| **Linux** | Пока только сборка из исходников (см. ниже). |
+
+**Как обновиться**
 
 Тихой автоустановки в Inkogram нет: клиент не меняет сам себя. Раз в сутки он спрашивает у GitHub, нет ли нового релиза, и сообщает об этом окном с кнопкой «Скачать» (проверку можно отключить или запустить вручную в «Настройках Inkogram» → «Обновления»). Скачайте новый архив из Releases и замените `Inkogram.exe`. Данные аккаунта лежат отдельно от AyuGram, в `%APPDATA%\Inkogram Desktop`, поэтому после замены файла вы остаётесь в аккаунте.
 
-## 🛠 Сборка из исходного кода
+
+<br>
+
+<div align="center">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hdr-build-dark.svg"><img src="docs/readme/hdr-build-light.svg" width="100%" alt="Сборка из исходного кода"></picture>
+
+</div>
 
 ### Автосборка на GitHub
 
@@ -130,7 +101,38 @@ scripts/prepare.sh        # результат в ./build-src
 Сборка идёт по [инструкции Telegram Desktop для Linux](https://github.com/telegramdesktop/tdesktop/blob/dev/docs/building-linux.md), только вместо `tdesktop` используется папка `build-src`.
 </details>
 
-## ❓ Частые вопросы
+
+<br>
+
+<div align="center">
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hdr-faq-dark.svg"><img src="docs/readme/hdr-faq-light.svg" width="100%" alt="Частые вопросы"></picture>
+
+</div>
+
+<details>
+<summary><b>Как работает пароль на чат?</b></summary>
+
+Пароль закрывает чат внутри программы: пока вы его не введёте, чат не открывается и не показывается в списке. Это защита от постороннего за вашим компьютером, а не шифрование переписки. Чтобы кнопка паники защищала полностью, включите в настройках Telegram локальный код-пароль приложения.
+</details>
+
+<details>
+<summary><b>Что делает кнопка паники?</b></summary>
+
+`Ctrl+Shift+L` сразу блокирует все закрытые чаты и убирает их из списка. Вернуть их в список можно через `Ctrl+Shift+H` после ввода пароля.
+</details>
+
+<details>
+<summary><b>Как работает автоудаление сообщений?</b></summary>
+
+В меню чата выберите «Автоудаление…» и срок: час, день или неделя. Удаляются только ваши сообщения, и только пока Inkogram запущен и сообщения подгружены в память.
+</details>
+
+<details>
+<summary><b>Как работают обновления?</b></summary>
+
+Раз в сутки Inkogram спрашивает у GitHub, нет ли нового релиза, и показывает окно с кнопкой «Скачать». Сам себя клиент не меняет. Проверку можно отключить или запустить вручную: **Настройки Inkogram → Обновления**.
+</details>
 
 <details>
 <summary><b>Чем Inkogram отличается от AyuGram?</b></summary>
@@ -141,7 +143,7 @@ Inkogram основан на AyuGram и получает все его функ�
 <details>
 <summary><b>Где настройки Inkogram?</b></summary>
 
-**Настройки → Inkogram Preferences → Прочее → Inkogram.** Там размытие превью, очистка ссылок и быстрые ответы.
+**Настройки → Inkogram Preferences → Прочее → Inkogram.** Там размытие превью, очистка ссылок, быстрые ответы и кнопка «Настройки Inkogram»: списки закрытых, тихих и автоудаляемых чатов, автоблокировка, очистка кэша, обновления и резервная копия настроек.
 </details>
 
 <details>
@@ -174,15 +176,27 @@ Inkogram работает через официальный API Telegram, как
 Нет. Inkogram — неофициальный клиент и не связан с Telegram.
 </details>
 
-## 💜 Благодарности
 
-- [Telegram Desktop](https://github.com/telegramdesktop/tdesktop) — официальный клиент, основа всего
-- [AyuGram Desktop](https://github.com/AyuGram/AyuGramDesktop) — функции приватности и база Inkogram
+<br>
 
-## 📄 Лицензия
+<div align="center">
 
-[GPL-3.0](LICENSE), как у Telegram Desktop и AyuGram.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hdr-credits-dark.svg"><img src="docs/readme/hdr-credits-light.svg" width="100%" alt="Благодарности и исходный код"></picture>
 
----
+<a href="https://github.com/AyuGram/AyuGramDesktop"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cred-1-dark.svg"><img src="docs/readme/cred-1-light.svg" width="49%" alt="AyuGram Desktop"></picture></a>&nbsp;<a href="https://github.com/telegramdesktop/tdesktop"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/cred-2-dark.svg"><img src="docs/readme/cred-2-light.svg" width="49%" alt="Telegram Desktop"></picture></a>
 
-<p align="center">Разработано <a href="https://github.com/gdev49df">gDev</a></p>
+</div>
+
+<br>
+
+<div align="center">
+
+<a href="https://github.com/gdev49df/inkogram/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/comm-1-dark.svg"><img src="docs/readme/comm-1-light.svg" width="31%" alt="Релизы"></picture></a><a href="https://github.com/gdev49df/inkogram/issues"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/comm-2-dark.svg"><img src="docs/readme/comm-2-light.svg" width="31%" alt="Сообщить о баге"></picture></a><a href="https://github.com/gdev49df/inkogram"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/comm-3-dark.svg"><img src="docs/readme/comm-3-light.svg" width="31%" alt="Исходный код"></picture></a>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/wave-dark.svg"><img src="docs/readme/wave-light.svg" width="100%" alt=""></picture>
+
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-license-dark.svg"><img src="docs/readme/btn-license-light.svg" width="auto" alt="GNU GPL-3.0"></picture></a>&nbsp;&nbsp;<a href="https://github.com/gdev49df"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/btn-author-dark.svg"><img src="docs/readme/btn-author-light.svg" width="auto" alt="github.com/gdev49df"></picture></a>
+
+Разработано gDev
+
+</div>
