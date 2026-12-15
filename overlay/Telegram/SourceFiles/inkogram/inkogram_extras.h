@@ -44,6 +44,10 @@ void AddReadLaterAction(
 // chat, so forwarding them deserves a confirmation.
 [[nodiscard]] bool ForwardNeedsWarning(const MessageIdsList &ids);
 
+// Asks GitHub for the latest Inkogram release. When `manual` is true the
+// result is always shown, otherwise only a newer version is announced.
+void CheckForUpdates(bool manual);
+
 // Box with the "read later" list.
 void ShowReadLater(not_null<Window::SessionController*> controller);
 

@@ -61,6 +61,17 @@ void MarkCacheCleared();
 [[nodiscard]] bool ExportSettings(const QString &path);
 [[nodiscard]] bool ImportSettings(const QString &path);
 
+[[nodiscard]] bool CheckUpdates();
+void SetCheckUpdates(bool enabled);
+[[nodiscard]] qint64 LastUpdateCheck();
+void MarkUpdateChecked();
+[[nodiscard]] QString NotifiedVersion();
+void SetNotifiedVersion(const QString &version);
+// True when `candidate` (like "v1.4.0" or "1.4") is newer than `current`.
+[[nodiscard]] bool IsNewerVersion(
+	const QString &candidate,
+	const QString &current);
+
 [[nodiscard]] QString ExpandVariables(const QString &text);
 [[nodiscard]] QString CleanUrl(const QString &url);
 void PrepareOutgoing(TextWithTags &text);

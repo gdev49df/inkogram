@@ -21,4 +21,7 @@ for p in "$ROOT"/patches/*.patch; do
 done
 
 cp -R "$ROOT/overlay/." "$DEST/"
+printf '#pragma once\n#define INKOGRAM_VERSION "%s"\n' \
+  "$(tr -d '\r\n ' < "$ROOT/INKOGRAM_VERSION")" \
+  > "$DEST/Telegram/SourceFiles/inkogram/inkogram_version.h"
 echo "Готово: исходники Inkogram в $DEST"

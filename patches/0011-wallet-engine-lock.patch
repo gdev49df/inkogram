@@ -1,0 +1,11 @@
+diff --git a/Telegram/build/prepare/prepare.py b/Telegram/build/prepare/prepare.py
+--- a/Telegram/build/prepare/prepare.py
++++ b/Telegram/build/prepare/prepare.py
+@@ -2076,6 +2076,7 @@
+ win:
+     cargo new --lib --vcs none tdesktop_rust
+     cd tdesktop_rust
++    copy ..\\wallet-engine\\Cargo.lock Cargo.lock
+     echo pub use ::tlottie;> src\\lib.rs
+     echo pub use ::wallet_engine;>> src\\lib.rs
+     echo pub use ::tinyasr;>> src\\lib.rs

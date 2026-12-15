@@ -99,7 +99,8 @@ jobs:
           echo "release" >> CACHE_KEY.txt
           echo "CACHE_KEY=$(sha256sum CACHE_KEY.txt | awk '{ print $1 }')" >> $GITHUB_ENV
           VERSION="$(grep -m1 'AppVersionStr = ' $TBUILD/tdesktop/Telegram/SourceFiles/core/version.h | sed -r 's/.*"(.*)".*/\1/')"
-          echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
+          echo "TDESKTOP_VERSION=$VERSION" >> $GITHUB_ENV
+          echo "APP_VERSION=$(tr -d '\r\n ' < inkogram/INKOGRAM_VERSION)" >> $GITHUB_ENV
 
       - uses: Eden-CI/msvc-dev-cmd@master
         name: Native Tools Command Prompt.

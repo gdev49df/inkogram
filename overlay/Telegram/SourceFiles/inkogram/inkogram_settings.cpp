@@ -37,6 +37,9 @@ struct Values {
 	bool quickReplies = true;
 	bool hideLocked = true;
 	bool forwardNoAuthor = false;
+	bool checkUpdates = true;
+	qint64 lastUpdateCheck = 0;
+	QString notifiedVersion;
 	int autoLockMinutes = 0;
 	int cacheClearDays = 0;
 	qint64 lastCacheClear = 0;
@@ -79,6 +82,11 @@ void Load() {
 		State.hideLocked);
 	State.forwardNoAuthor = object.value(u"forwardNoAuthor"_q).toBool(
 		State.forwardNoAuthor);
+	State.checkUpdates = object.value(u"checkUpdates"_q).toBool(
+		State.checkUpdates);
+	State.lastUpdateCheck = object.value(u"lastUpdateCheck"_q).toString(
+		).toLongLong();
+	State.notifiedVersion = object.value(u"notifiedVersion"_q).toString();
 	State.autoLockMinutes = std::max(
 		object.value(u"autoLockMinutes"_q).toInt(), 0);
 	State.cacheClearDays = std::max(
@@ -120,6 +128,11 @@ void Save() {
 	object.insert(u"hideLocked"_q, State.hideLocked);
 	object.insert(u"forwardNoAuthor"_q, State.forwardNoAuthor);
 	object.insert(u"autoLockMinutes"_q, State.autoLockMinutes);
+	object.insert(u"checkUpdates"_q, State.checkUpdates);
+	object.insert(
+		u"lastUpdateCheck"_q,
+		QString::number(State.lastUpdateCheck));
+	object.insert(u"notifiedVersion"_q, State.notifiedVersion);
 	object.insert(u"cacheClearDays"_q, State.cacheClearDays);
 	object.insert(
 		u"lastCacheClear"_q,
@@ -485,6 +498,54 @@ void SetChatSilent(uint64_t peerId, bool silent) {
 		State.silentChats.erase(peerId);
 	}
 	Save();
+}
+
+bool CheckUpdates() {
+	Load();
+	return State.checkUpdates;
+}
+
+void SetCheckUpdates(bool enabled) {
+	Load();
+	State.checkUpdates = enabled;
+	Save();
+}
+
+qint64 LastUpdateCheck() {
+	Load();
+	return State.lastUpdateCheck;
+}
+
+void MarkUpdateChecked() {
+	Load();
+	State.lastUpdateCheck = QDateTime::currentSecsSinceEpoch();
+	Save();
+}
+
+QString NotifiedVersion() {
+	Load();
+	return State.notifiedVersion;
+}
+
+void SetNotifiedVersion(const QString &version) {
+	Load();
+	State.notifiedVersion = version;
+	Save();
+}
+
+bool IsNewerVersion(const QString &candidate, const QString &current) {
+	const auto parse = [](QString text) {
+		if (text.startsWith('v') || text.startsWith('V')) {
+			text.remove(0, 1);
+		}
+		auto result = std::array<int, 4>{ 0, 0, 0, 0 };
+		const auto parts = text.split('.');
+		for (auto i = 0; i != 4 && i != int(parts.size()); ++i) {
+			result[i] = parts[i].toInt();
+		}
+		return result;
+	};
+	return parse(candidate) > parse(current);
 }
 
 std::vector<uint64_t> SilentChats() {

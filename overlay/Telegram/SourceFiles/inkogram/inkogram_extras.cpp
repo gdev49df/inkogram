@@ -14,22 +14,32 @@
 #include "history/history_item.h"
 #include "history/view/history_view_element.h"
 #include "inkogram/inkogram_lock_ui.h"
+#include "inkogram/inkogram_version.h"
 #include "inkogram/inkogram_settings.h"
 #include "lang/lang_keys.h"
 #include "main/main_account.h"
 #include "main/main_domain.h"
 #include "main/main_session.h"
+#include "ui/boxes/confirm_box.h"
 #include "ui/layers/generic_box.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/popup_menu.h"
+#include "window/window_controller.h"
 #include "window/window_session_controller.h"
 
 #include "styles/style_layers.h"
 #include "styles/style_widgets.h"
 
 #include <QtCore/QDateTime>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QUrl>
+#include <QtGui/QDesktopServices>
+#include <QtNetwork/QNetworkAccessManager>
+#include <QtNetwork/QNetworkReply>
+#include <QtNetwork/QNetworkRequest>
 #include <QtGui/QClipboard>
 #include <QtGui/QGuiApplication>
 #include <QtCore/QDir>
@@ -119,7 +129,20 @@ void CacheClean() {
 	MarkCacheCleared();
 }
 
+void AutoCheckUpdates() {
+	if (!CheckUpdates()) {
+		return;
+	}
+	const auto now = QDateTime::currentSecsSinceEpoch();
+	if (now - LastUpdateCheck() < 86400) {
+		return;
+	}
+	MarkUpdateChecked();
+	CheckForUpdates(false);
+}
+
 void ScanAll() {
+	AutoCheckUpdates();
 	IdleLock();
 	CacheClean();
 	const auto chats = AutoDeleteChats();
@@ -438,6 +461,24 @@ void ShowSettingsHub(not_null<Window::SessionController*> controller) {
 					});
 			});
 
+		addTitle(QString::fromUtf8("Обновления"));
+		addLink(
+			QString::fromUtf8("Проверять обновления раз в сутки: ")
+				+ (CheckUpdates()
+					? QString::fromUtf8("вкл")
+					: QString::fromUtf8("выкл")),
+			[=] {
+				SetCheckUpdates(!CheckUpdates());
+				reopen();
+			});
+		addLink(
+			QString::fromUtf8("Проверить сейчас (версия ")
+				+ QString::fromLatin1(INKOGRAM_VERSION)
+				+ QString::fromUtf8(")"),
+			[=] {
+				CheckForUpdates(true);
+			});
+
 		addTitle(QString::fromUtf8("Резервная копия"));
 		addLink(QString::fromUtf8("Экспорт настроек на рабочий стол"), [=] {
 			controller->showToast(ExportSettings(BackupPath())
@@ -459,6 +500,61 @@ void ShowSettingsHub(not_null<Window::SessionController*> controller) {
 		});
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 	}));
+}
+
+void CheckForUpdates(bool manual) {
+	static auto manager = new QNetworkAccessManager();
+	auto request = QNetworkRequest(QUrl(
+		u"https://api.github.com/repos/gdev49df/inkogram/releases/latest"_q));
+	request.setHeader(
+		QNetworkRequest::UserAgentHeader,
+		QByteArray("Inkogram/" INKOGRAM_VERSION));
+	const auto reply = manager->get(request);
+	QObject::connect(reply, &QNetworkReply::finished, [=] {
+		reply->deleteLater();
+		const auto window = Core::App().activeWindow();
+		const auto controller = window ? window->sessionController() : nullptr;
+		const auto toast = [=](const QString &text) {
+			if (manual && controller) {
+				controller->showToast(text);
+			}
+		};
+		if (reply->error() != QNetworkReply::NoError) {
+			toast(QString::fromUtf8("Не удалось проверить обновления"));
+			return;
+		}
+		const auto object = QJsonDocument::fromJson(
+			reply->readAll()).object();
+		const auto tag = object.value(u"tag_name"_q).toString();
+		const auto url = object.value(u"html_url"_q).toString();
+		if (tag.isEmpty()
+			|| !url.startsWith(u"https://github.com/gdev49df/inkogram/"_q)) {
+			toast(QString::fromUtf8("Релизов пока нет"));
+			return;
+		}
+		if (!IsNewerVersion(tag, QString::fromLatin1(INKOGRAM_VERSION))) {
+			toast(QString::fromUtf8("У вас последняя версия: ")
+				+ QString::fromLatin1(INKOGRAM_VERSION));
+			return;
+		}
+		if (!manual && NotifiedVersion() == tag) {
+			return;
+		}
+		SetNotifiedVersion(tag);
+		if (!controller) {
+			return;
+		}
+		controller->show(Ui::MakeConfirmBox({
+			.text = QString::fromUtf8("Вышла новая версия Inkogram: ")
+				+ tag
+				+ QString::fromUtf8(". Открыть страницу загрузки?"),
+			.confirmed = [=](Fn<void()> &&close) {
+				QDesktopServices::openUrl(QUrl(url));
+				close();
+			},
+			.confirmText = QString::fromUtf8("Скачать"),
+		}));
+	});
 }
 
 } // namespace Inkogram
