@@ -1,0 +1,269 @@
+diff --git a/Telegram/Resources/langs/lang.strings b/Telegram/Resources/langs/lang.strings
+--- a/Telegram/Resources/langs/lang.strings
++++ b/Telegram/Resources/langs/lang.strings
+@@ -9694,7 +9694,7 @@
+ "ayu_ExportDatabaseButton" = "Export Database";
+ "ayu_ImportDatabaseButton" = "Import Database";
+ "ayu_QoLTogglesHeader" = "Useful features";
+-"ayu_KeepAliveService" = "AyuGram Push Service";
++"ayu_KeepAliveService" = "Inkogram Push Service";
+ "ayu_KeepAliveServiceNote" = "We recommend migrating to **FCM** version.";
+ "ayu_DisableAds" = "Disable Ads";
+ "ayu_DisableStories" = "Disable Stories";
+@@ -9737,11 +9737,11 @@
+ "ayu_CrashReporting" = "Crash Reporting";
+ "ayu_CrashReportingDescription" = "When this option is enabled, you'll be prompted to send a report after the app crashes. You can decide whether to send it or not.";
+ "ayu_ReduceNetworkActivity" = "Reduce Network Activity";
+-"ayu_ReduceNetworkActivityDescription" = "When this option is enabled, AyuGram won't fetch supporter badges, missing music covers or interface translation updates, and won't show when accounts were registered. {updates} and the {translator} will keep working.";
++"ayu_ReduceNetworkActivityDescription" = "When this option is enabled, Inkogram won't fetch supporter badges, missing music covers or interface translation updates, and won't show when accounts were registered. {updates} and the {translator} will keep working.";
+ "ayu_ReduceNetworkActivityUpdates" = "App updates";
+ "ayu_ReduceNetworkActivityTranslator" = "translator";
+ "ayu_ResetSettings" = "Reset Settings";
+-"ayu_ResetSettingsConfirmation" = "Are you sure you want to reset **all** AyuGram preferences to their defaults?";
++"ayu_ResetSettingsConfirmation" = "Are you sure you want to reset **all** Inkogram preferences to their defaults?";
+ "ayu_DisableColorfulCover" = "Disable adaptive color";
+ "ayu_EnableColorfulCover" = "Enable adaptive color";
+ "ayu_CustomizationHeader" = "Customization";
+@@ -9801,14 +9801,14 @@
+ "ayu_SettingsBiggerWindow" = "Bigger Window";
+ "ayu_SettingsIncreaseWebviewHeight" = "Increase Content Height";
+ "ayu_SettingsIncreaseWebviewWidth" = "Increase Content Width";
+-"ayu_ExportDataTitle" = "Export AyuGram Database?";
++"ayu_ExportDataTitle" = "Export Inkogram Database?";
+ "ayu_ExportDataDescription" = "It will be exported to the public folder under Saved Attachments.";
+ "ayu_ExportDataConfirm" = "Yes, export";
+ "ayu_ExportDataCancel" = "No, close window";
+ "ayu_ExportDataSuccess" = "Database exported successfully.";
+ "ayu_ExportDataFailure" = "Failed to export database.";
+ "ayu_ImportDataNotFound" = "No database to import.";
+-"ayu_ImportDataTitle" = "Import AyuGram Database?";
++"ayu_ImportDataTitle" = "Import Inkogram Database?";
+ "ayu_ImportDataDescription" = "It will replace the current database.";
+ "ayu_ImportDataConfirm" = "Yes, replace existing";
+ "ayu_ImportDataCancel" = "No, close window";
+@@ -9875,7 +9875,7 @@
+ "ayu_FiltersClearPopupAltActionText" = "Clear unknown";
+ "ayu_AppIconHeader" = "App Icon";
+ "ayu_IconDefault" = "Default";
+-"ayu_IconAlternative" = "AyuGram Alt";
++"ayu_IconAlternative" = "Inkogram Alt";
+ "ayu_IconDiscord" = "Discord";
+ "ayu_IconSpotify" = "Spotify";
+ "ayu_IconExtera" = "extera";
+@@ -9885,8 +9885,8 @@
+ "ayu_IconAyuTyan" = "AyuTyan";
+ "ayu_WALMode" = "Enable WAL mode";
+ "ayu_PushNotificationCount" = "FCM notifications received";
+-"ayu_AyuAttachments" = "AyuGram Attachments Folder";
+-"ayu_AyuDatabase" = "AyuGram Messages Database";
++"ayu_AyuAttachments" = "Inkogram Attachments Folder";
++"ayu_AyuDatabase" = "Inkogram Messages Database";
+ "ayu_TelegramCacheDatabase" = "Telegram Messages Database";
+ "ayu_ConfirmationsTitle" = "Send Confirmations";
+ "ayu_StickerConfirmation" = "Stickers";
+@@ -9963,7 +9963,7 @@
+ "ayu_SuggestGhostModeStoryText" = "Do you want to enable **Ghost Mode** before viewing the story?";
+ "ayu_SuggestGhostModeStoryActionTextYes" = "Yes";
+ "ayu_SuggestGhostModeStoryActionTextNo" = "No";
+-"ayu_FirstLaunchAlert" = "AyuGram is **free** software and should only be obtained from our **official sources**. You assume **full responsibility** for using this application with your account.";
++"ayu_FirstLaunchAlert" = "Inkogram is **free** software and should only be obtained from our **official sources**. You assume **full responsibility** for using this application with your account.";
+ "ayu_LocalPremiumAlert" = "With local Telegram Premium, you won't get increased limits or be able to send animated emojis. Other users won't see your premium emoji and quote color.";
+ "ayu_ExteraChatsAlert" = "Don't ask questions related to **AyuGram** in **exteraGram** chats. If you need help, ask in the official **AyuGram** chat.";
+ "ayu_HideNextViewsDescriptionAyu" = "Hide my views forever, until Ghost Mode is disabled.";
+@@ -10038,7 +10038,7 @@
+ "ayu_PluginVersion" = "Version";
+ "ayu_PluginNoDescription" = "No description provided.";
+ "ayu_PluginNoAuthor" = "Unknown Author";
+-"ayu_PluginsNotAvailable" = "Plugins are not supported by AyuGram Desktop yet.";
++"ayu_PluginsNotAvailable" = "Plugins are not supported by Inkogram Desktop yet.";
+ "ayu_SessionTerminated" = "Session **{item}** was terminated. You may still browse cached messages.";
+ "ayu_InvalidConnectionLayerNote" = "You should re-login due to an error during the update.";
+ "ayu_LocalPremiumNotice" = "You're using **local** Telegram Premium.\nIt **won't** give you any benefits.\n**Enjoy the star near your nickname!**";
+@@ -10053,7 +10053,7 @@
+ "ayu_ConfirmationGIF" = "Do you want to send this GIF?";
+ "ayu_ConfirmationVoice" = "Do you want to send this voice message?";
+ "ayu_ConfirmationRound" = "Do you want to send this round video?";
+-"ayu_IntroAbout" = "Welcome to the AyuGram Desktop.\nMake Telegram your own.";
++"ayu_IntroAbout" = "Welcome to the Inkogram Desktop.\nMake Telegram your own.";
+ "ayu_AboutText1" = "ToS breaking Telegram client based on {api_link}.";
+-"ayu_UpdateAyuGram" = "Update AyuGram";
++"ayu_UpdateInkogram" = "Update Inkogram";
+ "ayu_UtilityRestartRequired" = "The app will close in 5 seconds.";
+diff --git a/Telegram/SourceFiles/ayu/ayu_lang.cpp b/Telegram/SourceFiles/ayu/ayu_lang.cpp
+--- a/Telegram/SourceFiles/ayu/ayu_lang.cpp
++++ b/Telegram/SourceFiles/ayu/ayu_lang.cpp
+@@ -208,8 +208,14 @@
+ 		auto val = json.value(brokenKey).toString().replace(
+ 			u"&amp;"_q,
+ 			u"&"_q);
+-		// Переводы подгружаются с сервера AyuGram: подменяем название.
+-		val.replace(u"AyuGram"_q, u"Inkogram"_q);
++		// Переводы подгружаются с сервера AyuGram: подменяем название,
++		// кроме строк с указанием авторства и чужих сообществ.
++		if (key != u"ayu_SettingsWatermark"_q
++			&& key != u"ayu_SupporterPopup"_q
++			&& key != u"ayu_OfficialResourcePopup"_q
++			&& key != u"ayu_ExteraChatsAlert"_q) {
++			val.replace(u"AyuGram"_q, u"Inkogram"_q);
++		}
+ 
+ 		if (key.endsWith(u"_Android"_q)) {
+ 			continue;
+diff --git a/Telegram/SourceFiles/ayu/ui/settings/settings_ayu.cpp b/Telegram/SourceFiles/ayu/ui/settings/settings_ayu.cpp
+--- a/Telegram/SourceFiles/ayu/ui/settings/settings_ayu.cpp
++++ b/Telegram/SourceFiles/ayu/ui/settings/settings_ayu.cpp
+@@ -707,7 +707,7 @@
+ const auto kMeta = BuildHelper({
+ 	.id = AyuGhost::Id(),
+ 	.parentId = AyuMain::Id(),
+-	.title = u"AyuGram"_q,
++	.title = u"Inkogram"_q,
+ 	.icon = &st::menuIconGroupReactions,
+ }, [](SectionBuilder &builder) {
+ 	auto ayu = AyuSectionBuilder(builder);
+@@ -726,7 +726,7 @@
+ } // namespace
+ 
+ rpl::producer<QString> AyuGhost::title() {
+-	return rpl::single(u"AyuGram"_q);
++	return rpl::single(u"Inkogram"_q);
+ }
+ 
+ AyuGhost::AyuGhost(
+diff --git a/Telegram/SourceFiles/core/crash_report_window.cpp b/Telegram/SourceFiles/core/crash_report_window.cpp
+--- a/Telegram/SourceFiles/core/crash_report_window.cpp
++++ b/Telegram/SourceFiles/core/crash_report_window.cpp
+@@ -44,7 +44,7 @@
+ 	setWindowIcon(Window::CreateIcon());
+ 	setWindowFlags(Qt::Dialog | Qt::CustomizeWindowHint | Qt::WindowTitleHint | Qt::WindowCloseButtonHint);
+ 
+-	setWindowTitle(title.isEmpty() ? u"AyuGram"_q : title);
++	setWindowTitle(title.isEmpty() ? u"Inkogram"_q : title);
+ 
+ 	QPalette p(palette());
+ 	p.setColor(QPalette::Window, QColor(255, 255, 255));
+@@ -249,7 +249,7 @@
+ : _label(this)
+ , _log(this)
+ , _close(this) {
+-	_label.setText(u"Could not start AyuGram Desktop!\nYou can see complete log below:"_q);
++	_label.setText(u"Could not start Inkogram Desktop!\nYou can see complete log below:"_q);
+ 
+ 	_log.setPlainText(Logs::full());
+ 
+@@ -399,9 +399,9 @@
+ 		[=] { networkSettings(); });
+ 
+ 	if (_sendingState == SendingNoReport) {
+-		_label.setText(u"Last time AyuGram Desktop was not closed properly."_q);
++		_label.setText(u"Last time Inkogram Desktop was not closed properly."_q);
+ 	} else {
+-		_label.setText(u"Last time AyuGram Desktop crashed :("_q);
++		_label.setText(u"Last time Inkogram Desktop crashed :("_q);
+ 	}
+ 
+ 	if (_updaterData) {
+@@ -515,7 +515,7 @@
+ }
+ 
+ void LastCrashedWindow::saveReport() {
+-	QString to = QFileDialog::getSaveFileName(0, u"AyuGram Crash Report"_q, QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + u"/report.telegramcrash"_q, u"Telegram crash report (*.telegramcrash)"_q);
++	QString to = QFileDialog::getSaveFileName(0, u"Inkogram Crash Report"_q, QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + u"/report.telegramcrash"_q, u"Telegram crash report (*.telegramcrash)"_q);
+ 	if (!to.isEmpty()) {
+ 		QFile file(to);
+ 		if (file.open(QIODevice::WriteOnly)) {
+@@ -889,7 +889,7 @@
+ 		h += _networkSettings.height() + padding;
+ 	}
+ 
+-	QSize s(2 * padding + QFontMetrics(_label.font()).horizontalAdvance(u"Last time AyuGram Desktop was not closed properly."_q) + padding + _networkSettings.width(), h);
++	QSize s(2 * padding + QFontMetrics(_label.font()).horizontalAdvance(u"Last time Inkogram Desktop was not closed properly."_q) + padding + _networkSettings.width(), h);
+ 	if (s == size()) {
+ 		resizeEvent(0);
+ 	} else {
+diff --git a/Telegram/SourceFiles/core/crash_reports.cpp b/Telegram/SourceFiles/core/crash_reports.cpp
+--- a/Telegram/SourceFiles/core/crash_reports.cpp
++++ b/Telegram/SourceFiles/core/crash_reports.cpp
+@@ -444,7 +444,7 @@
+ 		fclose(f);
+ 
+ 		LOG(("Opened '%1' for reading, the previous "
+-			"AyuGram Desktop launch was not finished properly :( "
++			"Inkogram Desktop launch was not finished properly :( "
+ 			"Crash log size: %2").arg(ReportPath).arg(lastdump.size()));
+ 
+ 		return lastdump;
+diff --git a/Telegram/SourceFiles/export/output/export_output_html.cpp b/Telegram/SourceFiles/export/output/export_output_html.cpp
+--- a/Telegram/SourceFiles/export/output/export_output_html.cpp
++++ b/Telegram/SourceFiles/export/output/export_output_html.cpp
+@@ -3933,7 +3933,7 @@
+ 			dialog,
+ 			basePath,
+ 			"This message is not supported by this version "
+-			"of AyuGram Desktop. Please update the application.") };
++			"of Inkogram Desktop. Please update the application.") };
+ 	}
+ 
+ 	const auto wrapReplyToLink = [&](const QByteArray &text) {
+diff --git a/Telegram/SourceFiles/intro/intro_widget.cpp b/Telegram/SourceFiles/intro/intro_widget.cpp
+--- a/Telegram/SourceFiles/intro/intro_widget.cpp
++++ b/Telegram/SourceFiles/intro/intro_widget.cpp
+@@ -180,7 +180,7 @@
+ 		}, lifetime());
+ 	}
+ 
+-	_footer->setText(u"AyuGram Desktop v%1"_q.arg(currentVersionText()));
++	_footer->setText(u"Inkogram Desktop v%1"_q.arg(currentVersionText()));
+ }
+ 
+ rpl::producer<> Widget::showSettingsRequested() const {
+diff --git a/Telegram/SourceFiles/settings/sections/settings_notifications.cpp b/Telegram/SourceFiles/settings/sections/settings_notifications.cpp
+--- a/Telegram/SourceFiles/settings/sections/settings_notifications.cpp
++++ b/Telegram/SourceFiles/settings/sections/settings_notifications.cpp
+@@ -533,7 +533,7 @@
+ 		p.setPen(st::dialogsNameFg);
+ 		p.setFont(st::msgNameFont);
+ 
+-		auto notifyTitle = st::msgNameFont->elided(u"AyuGram Desktop"_q, rectForName.width());
++		auto notifyTitle = st::msgNameFont->elided(u"Inkogram Desktop"_q, rectForName.width());
+ 		p.drawText(rectForName.left(), rectForName.top() + st::msgNameFont->ascent, notifyTitle);
+ 
+ 		st::notifyClose.icon.paint(p, w - st::notifyClosePos.x() - st::notifyClose.width + st::notifyClose.iconPosition.x(), st::notifyClosePos.y() + st::notifyClose.iconPosition.y(), w);
+diff --git a/Telegram/SourceFiles/window/main_window.cpp b/Telegram/SourceFiles/window/main_window.cpp
+--- a/Telegram/SourceFiles/window/main_window.cpp
++++ b/Telegram/SourceFiles/window/main_window.cpp
+@@ -1002,7 +1002,7 @@
+ 	const auto key = session ? session->activeChatCurrent() : Dialogs::Key();
+ 	const auto thread = key ? key.thread() : nullptr;
+ 	if (!thread || settings.hideChatName) {
+-		const auto title = user.isEmpty() ? u"AyuGram"_q : user;
++		const auto title = user.isEmpty() ? u"Inkogram"_q : user;
+ 		setDialogTitle(title + added + suffix, thread);
+ 		return;
+ 	}
+diff --git a/Telegram/SourceFiles/window/notifications_manager_default.cpp b/Telegram/SourceFiles/window/notifications_manager_default.cpp
+--- a/Telegram/SourceFiles/window/notifications_manager_default.cpp
++++ b/Telegram/SourceFiles/window/notifications_manager_default.cpp
+@@ -1058,7 +1058,7 @@
+ 				: TextWithEntities{ name };
+ 		};
+ 		auto title = options.hideNameAndPhoto
+-			? TextWithEntities{ u"AyuGram Desktop"_q }
++			? TextWithEntities{ u"Inkogram Desktop"_q }
+ 			: reminder
+ 			? tr::lng_notification_reminder(tr::now, tr::marked)
+ 			: topicWithChat();
+diff --git a/Telegram/SourceFiles/window/window_main_menu.cpp b/Telegram/SourceFiles/window/window_main_menu.cpp
+--- a/Telegram/SourceFiles/window/window_main_menu.cpp
++++ b/Telegram/SourceFiles/window/window_main_menu.cpp
+@@ -400,8 +400,8 @@
+ 	parentResized();
+ 
+ 	_telegram->setMarkedText(tr::link(
+-		u"AyuGram Desktop"_q,
+-		u"https://ayugram.one"_q));
++		u"Inkogram Desktop"_q,
++		u"https://github.com/gdev49df/inkogram"_q));
+ 	_telegram->setLinksTrusted();
+ 	// The canary version is too long for the "Version {version}" form.
+ 	_version->setMarkedText(
