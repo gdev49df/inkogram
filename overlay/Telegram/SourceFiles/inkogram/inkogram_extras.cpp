@@ -5,6 +5,10 @@
 #include "inkogram/inkogram_extras.h"
 
 #include "base/timer.h"
+#include "ayu/ayu_settings.h"
+#include "core/core_settings.h"
+#include "window/themes/window_theme.h"
+#include <QtCore/QTime>
 #include "boxes/background_preview_box.h"
 #include "data/data_wall_paper.h"
 #include "ui/image/image.h"
@@ -152,6 +156,10 @@ constexpr auto kWheelStep = 96;
 constexpr auto kWheelDuration = crl::time(190);
 
 void ApplyGlass();
+void FocusTick();
+void ApplyOptProfile();
+void ApplyThemeIndex();
+void MaybeShowWizard();
 
 void ApplyAnimationMode() {
 	const auto mode = AnimationMode();
@@ -300,9 +308,22 @@ void StartBackgroundTasks() {
 	}
 	started = true;
 	ApplyAnimationMode();
-	if (Glass()) {
-		ApplyGlass();
-	}
+	// The palette and the window appear later: apply visual settings
+	// from the first timer tick after the main window exists.
+	const auto focus = new base::Timer([] {
+		static auto applied = false;
+		if (!applied && Core::App().activePrimaryWindow()) {
+			applied = true;
+			ApplyOptProfile();
+			ApplyThemeIndex();
+			if (Glass()) {
+				ApplyGlass();
+			}
+		}
+		FocusTick();
+		MaybeShowWizard();
+	});
+	focus->callEach(5 * crl::time(1000));
 	// Intentionally never destroyed: live until the process exits.
 	QGuiApplication::instance()->installEventFilter(new SmoothWheel);
 	const auto timer = new base::Timer([] { ScanAll(); });
@@ -605,6 +626,310 @@ void ShowWallpaperUrlBox(not_null<Window::SessionController*> controller) {
 	}));
 }
 
+
+// ---- Optimization profiles ----
+void ApplyOptProfile() {
+	const auto profile = OptProfile();
+	if (!profile) {
+		return;
+	}
+	auto flags = PowerSaving::Flags();
+	if (profile == 1) {
+		flags = PowerSaving::Flags::from_raw(
+			uint32(PowerSaving::kAll & ~uint32(PowerSaving::kCalls)));
+	} else if (profile == 2) {
+		flags = PowerSaving::kStickersPanel
+			| PowerSaving::kEmojiPanel
+			| PowerSaving::kEmojiReactions
+			| PowerSaving::kEmojiStatus
+			| PowerSaving::kChatSpoiler
+			| PowerSaving::kChatEffects;
+	}
+	PowerSaving::Set(flags);
+	Core::App().saveSettingsDelayed();
+}
+
+// ---- Focus mode ----
+bool InFocusWindow() {
+	const auto from = FocusFrom();
+	const auto to = FocusTo();
+	if (from == to) {
+		return false;
+	}
+	const auto hour = QTime::currentTime().hour();
+	return (from < to)
+		? (hour >= from && hour < to)
+		: (hour >= from || hour < to);
+}
+
+void FocusTick() {
+	const auto wanted = FocusManual() || (FocusAuto() && InFocusWindow());
+	const auto active = FocusActive();
+	auto &settings = Core::App().settings();
+	if (wanted && !active) {
+		SetFocusSavedSound(settings.soundNotify());
+		SetFocusSavedDesktop(settings.desktopNotify());
+		SetFocusActive(true);
+		if (FocusSound()) {
+			settings.setSoundNotify(false);
+		}
+		if (FocusDesktop()) {
+			settings.setDesktopNotify(false);
+		}
+		Core::App().saveSettingsDelayed();
+	} else if (!wanted && active) {
+		if (FocusSound()) {
+			settings.setSoundNotify(FocusSavedSound());
+		}
+		if (FocusDesktop()) {
+			settings.setDesktopNotify(FocusSavedDesktop());
+		}
+		SetFocusActive(false);
+		Core::App().saveSettingsDelayed();
+	}
+}
+
+// ---- Color themes (palette presets over the current theme) ----
+struct ThemeDef {
+	const char *name;
+	const char *bg;
+	const char *over;
+	const char *panel;
+	const char *in;
+	const char *out;
+	const char *accent;
+	const char *sub;
+};
+
+const ThemeDef kThemes[] = {
+	{ "По умолчанию (Inkogram)", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr },
+	{ "Графит", "#1b1c20", "#26282d", "#202227", "#25272c", "#3b4150", "#7c8cff", "#8a8f9c" },
+	{ "Полночь", "#0e1524", "#18233a", "#121b2d", "#16213a", "#1f3a6b", "#4d8dff", "#7c8aa8" },
+	{ "Лес", "#111a16", "#1b2a23", "#15211b", "#1a2a22", "#1f5a42", "#3fae7a", "#7f9a8c" },
+	{ "Закат", "#1f1715", "#2e211d", "#251b18", "#2c201c", "#6b3a26", "#e0804a", "#a58b80" },
+};
+
+void SetPaletteColor(const char *name, const QColor &c) {
+	style::main_palette::setColor(
+		QLatin1String(name),
+		uchar(c.red()),
+		uchar(c.green()),
+		uchar(c.blue()),
+		uchar(255));
+}
+
+void ApplyThemeIndex() {
+	const auto index = ThemeIndex();
+	if (index <= 0 || index >= int(std::size(kThemes))) {
+		return;
+	}
+	const auto &t = kThemes[index];
+	const auto bg = QColor(QLatin1String(t.bg));
+	const auto over = QColor(QLatin1String(t.over));
+	const auto panel = QColor(QLatin1String(t.panel));
+	const auto in = QColor(QLatin1String(t.in));
+	const auto out = QColor(QLatin1String(t.out));
+	const auto accent = QColor(QLatin1String(t.accent));
+	const auto sub = QColor(QLatin1String(t.sub));
+	const auto dim = accent.darker(150);
+	SetPaletteColor("windowBg", bg);
+	SetPaletteColor("windowBgOver", over);
+	SetPaletteColor("windowBgRipple", over);
+	SetPaletteColor("windowBgActive", accent.darker(125));
+	SetPaletteColor("windowSubTextFg", sub);
+	SetPaletteColor("windowActiveTextFg", accent);
+	SetPaletteColor("dialogsBg", bg);
+	SetPaletteColor("dialogsBgOver", over);
+	SetPaletteColor("dialogsBgActive", out);
+	SetPaletteColor("dialogsTextFg", sub);
+	SetPaletteColor("dialogsTextFgOver", sub.lighter(120));
+	SetPaletteColor("msgInBg", in);
+	SetPaletteColor("msgOutBg", out);
+	SetPaletteColor("msgInBgSelected", dim);
+	SetPaletteColor("msgOutBgSelected", dim);
+	SetPaletteColor("historyComposeAreaBg", panel);
+	SetPaletteColor("titleBg", panel);
+	SetPaletteColor("titleBgActive", panel);
+	SetPaletteColor("sideBarBg", bg.darker(120));
+	SetPaletteColor("menuBg", bg);
+	SetPaletteColor("boxBg", bg);
+	SetPaletteColor("activeButtonBg", accent.darker(125));
+	SetPaletteColor("historyLinkInFg", accent.lighter(115));
+	SetPaletteColor("historyLinkOutFg", accent.lighter(130));
+	SetPaletteColor("msgOutDateFg", sub.lighter(120));
+	SetPaletteColor("msgInDateFg", sub);
+	SetPaletteColor("historyToDownBg", panel);
+	style::NotifyPaletteChanged();
+	Window::Theme::Background()->appliedEditedPalette();
+	if (Glass()) {
+		ApplyGlass();
+	}
+}
+
+// ---- First run wizard ----
+struct WizardOption {
+	QString text;
+	Fn<void()> apply;
+};
+
+struct WizardStep {
+	QString title;
+	QString text;
+	std::vector<WizardOption> options;
+};
+
+std::vector<WizardStep> WizardSteps() {
+	auto steps = std::vector<WizardStep>();
+	{
+		auto step = WizardStep{
+			QString::fromUtf8("Цветовая тема"),
+			QString::fromUtf8("Выберите оформление. Позже можно сменить в «Настройках Inkogram»."),
+		};
+		for (auto i = 1; i != int(std::size(kThemes)); ++i) {
+			step.options.push_back({
+				QString::fromUtf8(kThemes[i].name),
+				[=] { SetThemeIndex(i); ApplyThemeIndex(); },
+			});
+		}
+		steps.push_back(std::move(step));
+	}
+	steps.push_back({
+		QString::fromUtf8("Стекло"),
+		QString::fromUtf8("Полупрозрачные пузыри и панель ввода, обои просвечивают."),
+		{
+			{ QString::fromUtf8("Включить"), [] { SetGlass(true); ApplyGlass(); } },
+			{ QString::fromUtf8("Не нужно"), [] { SetGlass(false); ApplyGlass(); } },
+		},
+	});
+	steps.push_back({
+		QString::fromUtf8("Анимации"),
+		QString::fromUtf8("Как должен двигаться интерфейс."),
+		{
+			{ QString::fromUtf8("Обычные"), [] { SetAnimationMode(0); ApplyAnimationMode(); } },
+			{ QString::fromUtf8("Плавные (медленнее)"), [] { SetAnimationMode(1); ApplyAnimationMode(); } },
+			{ QString::fromUtf8("Выключить"), [] { SetAnimationMode(2); ApplyAnimationMode(); } },
+		},
+	});
+	steps.push_back({
+		QString::fromUtf8("Оптимизация"),
+		QString::fromUtf8("Профиль нагрузки: выключает тяжёлые эффекты."),
+		{
+			{ QString::fromUtf8("Баланс"), [] { SetOptProfile(2); ApplyOptProfile(); } },
+			{ QString::fromUtf8("Максимум скорости"), [] { SetOptProfile(1); ApplyOptProfile(); } },
+			{ QString::fromUtf8("Красота"), [] { SetOptProfile(3); ApplyOptProfile(); } },
+		},
+	});
+	steps.push_back({
+		QString::fromUtf8("Режим фокуса"),
+		QString::fromUtf8("Автоматически отключать звук и уведомления ночью (с 23:00 до 08:00). Время меняется в настройках."),
+		{
+			{ QString::fromUtf8("Включить автоматически"), [] { SetFocusAuto(true); } },
+			{ QString::fromUtf8("Не нужно"), [] { SetFocusAuto(false); } },
+		},
+	});
+	steps.push_back({
+		QString::fromUtf8("Прокрутка"),
+		QString::fromUtf8("Плавная прокрутка колесом мыши в настройках и окнах."),
+		{
+			{ QString::fromUtf8("Плавная"), [] { SetSmoothScroll(true); } },
+			{ QString::fromUtf8("Обычная"), [] { SetSmoothScroll(false); } },
+		},
+	});
+	steps.push_back({
+		QString::fromUtf8("Готово"),
+		QString::fromUtf8("Остальное — в «Настройки Inkogram»: шрифты, обои по ссылке, закрытые чаты, автоудаление и другое."),
+		{
+			{ QString::fromUtf8("Закончить"), [] {} },
+		},
+	});
+	return steps;
+}
+
+void ShowWizardStep(
+		not_null<Window::SessionController*> controller,
+		int index) {
+	static const auto steps = WizardSteps();
+	if (index >= int(steps.size())) {
+		return;
+	}
+	const auto &step = steps[index];
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setTitle(rpl::single(
+			QString::fromUtf8("Шаг ")
+				+ QString::number(index + 1)
+				+ QString::fromUtf8(" из ")
+				+ QString::number(int(steps.size()))
+				+ QString::fromUtf8(": ")
+				+ step.title));
+		box->addRow(
+			object_ptr<Ui::FlatLabel>(
+				box,
+				rpl::single(step.text),
+				st::boxLabel),
+			st::boxRowPadding);
+		for (const auto &option : step.options) {
+			const auto link = box->addRow(
+				object_ptr<Ui::LinkButton>(box, option.text),
+				st::boxRowPadding);
+			link->setClickedCallback([=, apply = option.apply] {
+				apply();
+				box->closeBox();
+				if (index + 1 < int(steps.size())) {
+					ShowWizardStep(controller, index + 1);
+				}
+			});
+		}
+		box->addButton(
+			rpl::single(QString::fromUtf8("Пропустить")),
+			[=] {
+				box->closeBox();
+				if (index + 1 < int(steps.size())) {
+					ShowWizardStep(controller, index + 1);
+				}
+			});
+	}));
+}
+
+void MaybeShowWizard() {
+	if (WizardDone()) {
+		return;
+	}
+	const auto window = Core::App().activePrimaryWindow();
+	const auto controller = window ? window->sessionController() : nullptr;
+	if (!controller) {
+		return;
+	}
+	SetWizardDone(true);
+	ShowWizardStep(controller, 0);
+}
+
+// ---- Fonts (system fonts that ship with Windows) ----
+void ShowFontBox(not_null<Window::SessionController*> controller) {
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setTitle(rpl::single(QString::fromUtf8("Шрифт (потребуется перезапуск)")));
+		static const char *fonts[] = {
+			"", "Segoe UI", "Arial", "Calibri", "Consolas", "Verdana",
+			"Tahoma", "Trebuchet MS", "Georgia", "Cambria", "Comic Sans MS",
+		};
+		for (const auto name : fonts) {
+			const auto family = QString::fromUtf8(name);
+			const auto link = box->addRow(
+				object_ptr<Ui::LinkButton>(
+					box,
+					family.isEmpty()
+						? QString::fromUtf8("По умолчанию")
+						: family),
+				st::boxRowPadding);
+			link->setClickedCallback([=] {
+				Core::App().settings().setCustomFontFamily(family);
+				Core::App().saveSettings();
+				Core::Restart();
+			});
+		}
+		box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+	}));
+}
+
 } // namespace
 
 void ShowSettingsHub(not_null<Window::SessionController*> controller) {
@@ -732,6 +1057,98 @@ void ShowSettingsHub(not_null<Window::SessionController*> controller) {
 				ApplyAnimationMode();
 				reopen();
 			});
+
+		addTitle(QString::fromUtf8("Удалённые сообщения"));
+		addLink(
+			QString::fromUtf8("Сохранять удалённые сообщения: ")
+				+ (AyuSettings::getInstance().saveDeletedMessages()
+					? QString::fromUtf8("вкл")
+					: QString::fromUtf8("выкл")),
+			[=] {
+				auto &ayu = AyuSettings::getInstance();
+				ayu.setSaveDeletedMessages(!ayu.saveDeletedMessages());
+				reopen();
+			});
+
+		addTitle(QString::fromUtf8("Темы и шрифт"));
+		addLink(
+			QString::fromUtf8("Цветовая тема: ")
+				+ QString::fromUtf8(kThemes[ThemeIndex()].name),
+			[=] {
+				const auto next = (ThemeIndex() + 1)
+					% int(std::size(kThemes));
+				SetThemeIndex(next);
+				if (next == 0) {
+					Core::Restart();
+					return;
+				}
+				ApplyThemeIndex();
+				reopen();
+			});
+		addLink(QString::fromUtf8("Шрифт интерфейса…"), [=] {
+			ShowFontBox(controller);
+		});
+
+		addTitle(QString::fromUtf8("Оптимизация"));
+		addLink(
+			QString::fromUtf8("Профиль: ")
+				+ ((OptProfile() == 0)
+					? QString::fromUtf8("свой (не менять)")
+					: (OptProfile() == 1)
+					? QString::fromUtf8("максимум скорости")
+					: (OptProfile() == 2)
+					? QString::fromUtf8("баланс")
+					: QString::fromUtf8("красота")),
+			[=] {
+				SetOptProfile((OptProfile() + 1) % 4);
+				if (OptProfile() == 3) {
+					PowerSaving::Set(PowerSaving::Flags());
+					Core::App().saveSettingsDelayed();
+				}
+				ApplyOptProfile();
+				reopen();
+			});
+
+		addTitle(QString::fromUtf8("Режим фокуса"));
+		const auto onoff = [](bool v) {
+			return v ? QString::fromUtf8("вкл") : QString::fromUtf8("выкл");
+		};
+		addLink(QString::fromUtf8("Фокус сейчас: ") + onoff(FocusManual()), [=] {
+			SetFocusManual(!FocusManual());
+			FocusTick();
+			reopen();
+		});
+		addLink(QString::fromUtf8("Автоматически по времени: ") + onoff(FocusAuto()), [=] {
+			SetFocusAuto(!FocusAuto());
+			FocusTick();
+			reopen();
+		});
+		addLink(
+			QString::fromUtf8("Начало (час): ") + QString::number(FocusFrom()),
+			[=] {
+				SetFocusFrom((FocusFrom() + 1) % 24);
+				FocusTick();
+				reopen();
+			});
+		addLink(
+			QString::fromUtf8("Конец (час): ") + QString::number(FocusTo()),
+			[=] {
+				SetFocusTo((FocusTo() + 1) % 24);
+				FocusTick();
+				reopen();
+			});
+		addLink(QString::fromUtf8("Отключать звук: ") + onoff(FocusSound()), [=] {
+			SetFocusSound(!FocusSound());
+			reopen();
+		});
+		addLink(QString::fromUtf8("Отключать всплывающие уведомления: ") + onoff(FocusDesktop()), [=] {
+			SetFocusDesktop(!FocusDesktop());
+			reopen();
+		});
+		addLink(QString::fromUtf8("Показать мастер первого запуска ещё раз"), [=] {
+			box->closeBox();
+			ShowWizardStep(controller, 0);
+		});
 
 		addTitle(QString::fromUtf8("Обои и стекло"));
 		addLink(QString::fromUtf8("Обои по ссылке на картинку…"), [=] {

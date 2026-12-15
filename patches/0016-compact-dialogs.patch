@@ -1,0 +1,29 @@
+diff --git a/Telegram/SourceFiles/dialogs/dialogs.style b/Telegram/SourceFiles/dialogs/dialogs.style
+--- a/Telegram/SourceFiles/dialogs/dialogs.style
++++ b/Telegram/SourceFiles/dialogs/dialogs.style
+@@ -88,18 +88,18 @@
+ dialogsDateFont: font(13px);
+ dialogsDateSkip: 5px;
+ 
+-dialogsRowHeight: 62px;
++dialogsRowHeight: 54px;
+ dialogsFilterPadding: point(7px, 7px);
+ dialogsFilterSkip: 4px;
+ 
+ defaultDialogRow: DialogRow {
+ 	height: dialogsRowHeight;
+-	padding: margins(10px, 8px, 10px, 8px);
+-	photoSize: 46px;
+-	nameLeft: 68px;
+-	nameTop: 10px;
+-	textLeft: 68px;
+-	textTop: 34px;
++	padding: margins(10px, 7px, 10px, 7px);
++	photoSize: 40px;
++	nameLeft: 60px;
++	nameTop: 8px;
++	textLeft: 60px;
++	textTop: 28px;
+ }
+ communityRequestableListItem: PeerListItem(defaultPeerListItem) {
+ 	height: dialogsRowHeight;            // == st::defaultDialogRow.height (62px)

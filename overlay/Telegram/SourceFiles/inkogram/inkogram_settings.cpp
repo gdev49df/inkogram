@@ -40,6 +40,18 @@ struct Values {
 	bool checkUpdates = true;
 	bool smoothScroll = true;
 	int animationMode = 0;
+	bool focusManual = false;
+	bool focusAuto = false;
+	bool focusSound = true;
+	bool focusDesktop = true;
+	bool focusActive = false;
+	bool focusSavedSound = true;
+	bool focusSavedDesktop = true;
+	bool wizardDone = false;
+	int focusFrom = 23;
+	int focusTo = 8;
+	int optProfile = 0;
+	int themeIndex = 0;
 	bool glass = false;
 	int glassDensity = 60;
 	int glassGlare = 30;
@@ -95,6 +107,18 @@ void Load() {
 		object.value(u"animationMode"_q).toInt(State.animationMode),
 		0,
 		2);
+	State.focusManual = object.value(u"focusManual"_q).toBool(State.focusManual);
+	State.focusAuto = object.value(u"focusAuto"_q).toBool(State.focusAuto);
+	State.focusSound = object.value(u"focusSound"_q).toBool(State.focusSound);
+	State.focusDesktop = object.value(u"focusDesktop"_q).toBool(State.focusDesktop);
+	State.focusActive = object.value(u"focusActive"_q).toBool(State.focusActive);
+	State.focusSavedSound = object.value(u"focusSavedSound"_q).toBool(State.focusSavedSound);
+	State.focusSavedDesktop = object.value(u"focusSavedDesktop"_q).toBool(State.focusSavedDesktop);
+	State.wizardDone = object.value(u"wizardDone"_q).toBool(State.wizardDone);
+	State.focusFrom = std::clamp(object.value(u"focusFrom"_q).toInt(State.focusFrom), 0, 23);
+	State.focusTo = std::clamp(object.value(u"focusTo"_q).toInt(State.focusTo), 0, 23);
+	State.optProfile = std::clamp(object.value(u"optProfile"_q).toInt(State.optProfile), 0, 3);
+	State.themeIndex = std::clamp(object.value(u"themeIndex"_q).toInt(State.themeIndex), 0, 4);
 	State.glass = object.value(u"glass"_q).toBool(State.glass);
 	State.glassDensity = std::clamp(
 		object.value(u"glassDensity"_q).toInt(State.glassDensity),
@@ -151,6 +175,18 @@ void Save() {
 	object.insert(u"checkUpdates"_q, State.checkUpdates);
 	object.insert(u"smoothScroll"_q, State.smoothScroll);
 	object.insert(u"animationMode"_q, State.animationMode);
+	object.insert(u"focusManual"_q, State.focusManual);
+	object.insert(u"focusAuto"_q, State.focusAuto);
+	object.insert(u"focusSound"_q, State.focusSound);
+	object.insert(u"focusDesktop"_q, State.focusDesktop);
+	object.insert(u"focusActive"_q, State.focusActive);
+	object.insert(u"focusSavedSound"_q, State.focusSavedSound);
+	object.insert(u"focusSavedDesktop"_q, State.focusSavedDesktop);
+	object.insert(u"wizardDone"_q, State.wizardDone);
+	object.insert(u"focusFrom"_q, State.focusFrom);
+	object.insert(u"focusTo"_q, State.focusTo);
+	object.insert(u"optProfile"_q, State.optProfile);
+	object.insert(u"themeIndex"_q, State.themeIndex);
 	object.insert(u"glass"_q, State.glass);
 	object.insert(u"glassDensity"_q, State.glassDensity);
 	object.insert(u"glassGlare"_q, State.glassGlare);
@@ -555,6 +591,138 @@ int AnimationMode() {
 void SetAnimationMode(int mode) {
 	Load();
 	State.animationMode = std::clamp(mode, 0, 2);
+	Save();
+}
+
+bool FocusManual() {
+	Load();
+	return State.focusManual;
+}
+
+void SetFocusManual(bool value) {
+	Load();
+	State.focusManual = value;
+	Save();
+}
+
+bool FocusAuto() {
+	Load();
+	return State.focusAuto;
+}
+
+void SetFocusAuto(bool value) {
+	Load();
+	State.focusAuto = value;
+	Save();
+}
+
+bool FocusSound() {
+	Load();
+	return State.focusSound;
+}
+
+void SetFocusSound(bool value) {
+	Load();
+	State.focusSound = value;
+	Save();
+}
+
+bool FocusDesktop() {
+	Load();
+	return State.focusDesktop;
+}
+
+void SetFocusDesktop(bool value) {
+	Load();
+	State.focusDesktop = value;
+	Save();
+}
+
+bool FocusActive() {
+	Load();
+	return State.focusActive;
+}
+
+void SetFocusActive(bool value) {
+	Load();
+	State.focusActive = value;
+	Save();
+}
+
+bool FocusSavedSound() {
+	Load();
+	return State.focusSavedSound;
+}
+
+void SetFocusSavedSound(bool value) {
+	Load();
+	State.focusSavedSound = value;
+	Save();
+}
+
+bool FocusSavedDesktop() {
+	Load();
+	return State.focusSavedDesktop;
+}
+
+void SetFocusSavedDesktop(bool value) {
+	Load();
+	State.focusSavedDesktop = value;
+	Save();
+}
+
+bool WizardDone() {
+	Load();
+	return State.wizardDone;
+}
+
+void SetWizardDone(bool value) {
+	Load();
+	State.wizardDone = value;
+	Save();
+}
+
+int FocusFrom() {
+	Load();
+	return State.focusFrom;
+}
+
+void SetFocusFrom(int value) {
+	Load();
+	State.focusFrom = std::clamp(value, 0, 23);
+	Save();
+}
+
+int FocusTo() {
+	Load();
+	return State.focusTo;
+}
+
+void SetFocusTo(int value) {
+	Load();
+	State.focusTo = std::clamp(value, 0, 23);
+	Save();
+}
+
+int OptProfile() {
+	Load();
+	return State.optProfile;
+}
+
+void SetOptProfile(int value) {
+	Load();
+	State.optProfile = std::clamp(value, 0, 3);
+	Save();
+}
+
+int ThemeIndex() {
+	Load();
+	return State.themeIndex;
+}
+
+void SetThemeIndex(int value) {
+	Load();
+	State.themeIndex = std::clamp(value, 0, 4);
 	Save();
 }
 

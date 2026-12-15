@@ -70,6 +70,31 @@ void SetSmoothScroll(bool enabled);
 [[nodiscard]] int AnimationMode();
 void SetAnimationMode(int mode);
 
+[[nodiscard]] bool FocusManual();
+void SetFocusManual(bool value);
+[[nodiscard]] bool FocusAuto();
+void SetFocusAuto(bool value);
+[[nodiscard]] bool FocusSound();
+void SetFocusSound(bool value);
+[[nodiscard]] bool FocusDesktop();
+void SetFocusDesktop(bool value);
+[[nodiscard]] bool FocusActive();
+void SetFocusActive(bool value);
+[[nodiscard]] bool FocusSavedSound();
+void SetFocusSavedSound(bool value);
+[[nodiscard]] bool FocusSavedDesktop();
+void SetFocusSavedDesktop(bool value);
+[[nodiscard]] bool WizardDone();
+void SetWizardDone(bool value);
+[[nodiscard]] int FocusFrom();
+void SetFocusFrom(int value);
+[[nodiscard]] int FocusTo();
+void SetFocusTo(int value);
+[[nodiscard]] int OptProfile();
+void SetOptProfile(int value);
+[[nodiscard]] int ThemeIndex();
+void SetThemeIndex(int value);
+
 [[nodiscard]] bool Glass();
 void SetGlass(bool enabled);
 [[nodiscard]] int GlassDensity(); // 0..100
