@@ -1,0 +1,80 @@
+diff --git a/Telegram/SourceFiles/history/history_item_helpers.cpp b/Telegram/SourceFiles/history/history_item_helpers.cpp
+--- a/Telegram/SourceFiles/history/history_item_helpers.cpp
++++ b/Telegram/SourceFiles/history/history_item_helpers.cpp
+@@ -6,6 +6,7 @@
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "history/history_item_helpers.h"
++#include "inkogram/inkogram_settings.h"
+ 
+ #include "api/api_reactions_notify_settings.h"
+ #include "api/api_text_entities.h"
+@@ -636,6 +637,9 @@
+ bool ShouldSendSilent(
+ 		not_null<PeerData*> peer,
+ 		const Api::SendOptions &options) {
++	if (Inkogram::IsChatSilent(peer->id.value)) {
++		return true;
++	}
+ 	const auto &ghost = AyuSettings::ghost(&peer->session());
+ 	if (ghost.shouldSendWithoutSound()) {
+ 		return !options.sendSilent();
+diff --git a/Telegram/SourceFiles/window/window_peer_menu.cpp b/Telegram/SourceFiles/window/window_peer_menu.cpp
+--- a/Telegram/SourceFiles/window/window_peer_menu.cpp
++++ b/Telegram/SourceFiles/window/window_peer_menu.cpp
+@@ -75,6 +75,7 @@
+ #include "dialogs/dialogs_key.h"
+ #include "export/export_manager.h"
+ #include "history/view/controls/history_view_forward_panel.h"
++#include "inkogram/inkogram_settings.h"
+ #include "history/view/history_view_context_menu.h"
+ #include "history/view/history_view_schedule_box.h"
+ #include "history/history.h"
+@@ -3192,7 +3193,9 @@
+ 
+ 	private:
+ 		rpl::event_stream<> _focusRequests;
+-		Ui::ForwardOptions _forwardOptions;
++		Ui::ForwardOptions _forwardOptions = {
++			.dropNames = Inkogram::ForwardWithoutAuthor(),
++		};
+ 		FilterId _filterId = 0;
+ 
+ 	};
+diff --git a/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp b/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp
+--- a/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp
++++ b/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp
+@@ -306,6 +306,15 @@
+ 					Inkogram::ToggleChatLock(sessionController, peerData);
+ 				},
+ 				&st::menuIconLock);
++			addAction(
++				(Inkogram::IsChatSilent(peerData->id.value)
++					? QString::fromUtf8("Отправлять со звуком")
++					: QString::fromUtf8("Всегда отправлять без звука")),
++				[=] {
++					const auto id = peerData->id.value;
++					Inkogram::SetChatSilent(id, !Inkogram::IsChatSilent(id));
++				},
++				&st::menuIconMute);
+ 			if (showFilters || saveDeletedMessages) {
+ 				addAction({ .isSeparator = true });
+ 			}
+diff --git a/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp b/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp
+--- a/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp
++++ b/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp
+@@ -267,6 +267,14 @@
+ 		.icon = { &st::menuIconReply },
+ 		.keywords = { u"quick"_q, u"replies"_q, u"inkogram"_q },
+ 	});
++	ayu.addToggle({
++		.id = u"inkogram/forwardWithoutAuthor"_q,
++		.title = rpl::single(u"Пересылать без подписи автора по умолчанию"_q),
++		.getter = [] { return Inkogram::ForwardWithoutAuthor(); },
++		.setter = [](bool enabled) { Inkogram::SetForwardWithoutAuthor(enabled); },
++		.icon = { &st::menuIconForward },
++		.keywords = { u"forward"_q, u"author"_q, u"inkogram"_q },
++	});
+ 	builder.addButton({
+ 		.id = u"inkogram/quickRepliesFile"_q,
+ 		.title = rpl::single(u"Изменить быстрые ответы"_q),

@@ -4,6 +4,11 @@
 // Разработано gDev
 #pragma once
 
+#include <cstdint>
+#include <vector>
+
+#include <QtCore/QString>
+
 struct TextWithTags;
 
 namespace Inkogram {
@@ -20,7 +25,63 @@ void SetQuickReplies(bool enabled);
 [[nodiscard]] QString QuickRepliesPath();
 void OpenQuickRepliesFile();
 
+[[nodiscard]] bool ForwardWithoutAuthor();
+void SetForwardWithoutAuthor(bool enabled);
+
+[[nodiscard]] bool IsChatSilent(uint64_t peerId);
+void SetChatSilent(uint64_t peerId, bool silent);
+
+[[nodiscard]] std::vector<uint64_t> SilentChats();
+
+[[nodiscard]] int AutoDeleteSeconds(uint64_t peerId);
+void SetAutoDeleteSeconds(uint64_t peerId, int seconds);
+[[nodiscard]] std::vector<uint64_t> AutoDeleteChats();
+
+struct ReadLaterItem {
+	uint64_t peerId = 0;
+	int64_t msgId = 0;
+	QString text;
+};
+[[nodiscard]] std::vector<ReadLaterItem> ReadLaterItems();
+[[nodiscard]] bool IsReadLater(uint64_t peerId, int64_t msgId);
+void AddReadLater(const ReadLaterItem &item);
+void RemoveReadLater(uint64_t peerId, int64_t msgId);
+void ClearReadLater();
+
+[[nodiscard]] int AutoLockMinutes();
+void SetAutoLockMinutes(int minutes);
+[[nodiscard]] bool HasUnlockedState();
+
+[[nodiscard]] int CacheClearDays();
+void SetCacheClearDays(int days);
+[[nodiscard]] qint64 LastCacheClear();
+void MarkCacheCleared();
+
+// Backup of all Inkogram settings to a single JSON file.
+[[nodiscard]] bool ExportSettings(const QString &path);
+[[nodiscard]] bool ImportSettings(const QString &path);
+
+[[nodiscard]] QString ExpandVariables(const QString &text);
 [[nodiscard]] QString CleanUrl(const QString &url);
 void PrepareOutgoing(TextWithTags &text);
+
+[[nodiscard]] bool HasChatPassword();
+[[nodiscard]] bool CheckChatPassword(const QString &password);
+void SetChatPassword(const QString &password);
+
+[[nodiscard]] bool IsChatLocked(uint64_t peerId);
+[[nodiscard]] bool ChatNeedsUnlock(uint64_t peerId);
+void LockChat(uint64_t peerId);
+void RemoveChatLock(uint64_t peerId);
+void MarkChatUnlocked(uint64_t peerId);
+void RelockAll();
+
+[[nodiscard]] bool HideLocked();
+void SetHideLocked(bool enabled);
+[[nodiscard]] bool HiddenRevealed();
+void SetHiddenRevealed(bool revealed);
+// Locked chat that must not be shown in the chats list right now.
+[[nodiscard]] bool IsChatConcealed(uint64_t peerId);
+[[nodiscard]] std::vector<uint64_t> LockedChats();
 
 } // namespace Inkogram

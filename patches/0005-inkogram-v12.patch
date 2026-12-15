@@ -1,0 +1,186 @@
+diff --git a/Telegram/CMakeLists.txt b/Telegram/CMakeLists.txt
+index 400636e..98ab794 100644
+--- a/Telegram/CMakeLists.txt
++++ b/Telegram/CMakeLists.txt
+@@ -252,6 +252,8 @@ set(ayugram_files
+         ayu/features/streamer_mode/platform/platform_streamer_mode.h
+         ayu/features/streamer_mode/streamer_mode.cpp
+         ayu/features/streamer_mode/streamer_mode.h
++        inkogram/inkogram_lock_ui.cpp
++        inkogram/inkogram_lock_ui.h
+         inkogram/inkogram_settings.cpp
+         inkogram/inkogram_settings.h
+         ayu/features/message_shot/message_shot.cpp
+diff --git a/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp b/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp
+index cbb482c..d7adc7b 100644
+--- a/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp
++++ b/Telegram/SourceFiles/ayu/ui/context_menu/context_menu.cpp
+@@ -35,6 +35,8 @@
+ #include "history/view/history_view_element.h"
+ #include "history/history.h"
+ #include "history/history_item_components.h"
++#include "inkogram/inkogram_lock_ui.h"
++#include "inkogram/inkogram_settings.h"
+ #include "lang_auto.h"
+ #include "main/session/send_as_peers.h"
+ #include "main/main_session.h"
+@@ -284,9 +286,6 @@ void AddAyuGramActions(
+ 	const auto showFilters = settings.filtersEnabled()
+ 		&& (!user || user->isBot());
+ 	const auto saveDeletedMessages = settings.saveDeletedMessages();
+-	if (!showFilters && !saveDeletedMessages) {
+-		return;
+-	}
+ 
+ 	const auto topic = (peerData->isForum() && thread)
+ 		? thread->asTopic()
+@@ -299,6 +298,17 @@ void AddAyuGramActions(
+ 		.icon = &st::menuIconGroupReactions,
+ 		.fillSubmenu = [=](not_null<Ui::PopupMenu*> menu) {
+ 			const auto addAction = Ui::Menu::CreateAddActionCallback(menu);
++			addAction(
++				(Inkogram::IsChatLocked(peerData->id.value)
++					? QString::fromUtf8("Снять пароль с чата")
++					: QString::fromUtf8("Закрыть чат паролем")),
++				[=] {
++					Inkogram::ToggleChatLock(sessionController, peerData);
++				},
++				&st::menuIconLock);
++			if (showFilters || saveDeletedMessages) {
++				addAction({ .isSeparator = true });
++			}
+ 			if (showFilters) {
+ 				addAction(tr::ayu_ViewFiltersMenuText(tr::now), [=] {
+ 					const auto id = getDialogIdFromPeer(peerData);
+diff --git a/Telegram/SourceFiles/core/application.cpp b/Telegram/SourceFiles/core/application.cpp
+index efa6eb5..3bee621 100644
+--- a/Telegram/SourceFiles/core/application.cpp
++++ b/Telegram/SourceFiles/core/application.cpp
+@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "core/application.h"
+ 
++#include "inkogram/inkogram_settings.h"
++
+ #include "data/data_abstract_structure.h"
+ #include "data/data_channel.h"
+ #include "data/data_forum.h"
+@@ -1464,6 +1466,7 @@ void Application::updateWindowTitles() {
+ }
+ 
+ void Application::lockByPasscode() {
++	Inkogram::RelockAll();
+ 	_passcodeLock = true;
+ 	enumerateWindows([&](not_null<Window::Controller*> w) {
+ 		w->setupPasscodeLock();
+@@ -2237,6 +2240,16 @@ void Application::startShortcuts() {
+ 		request->check(Command::Minimize) && request->handle([=] {
+ 			return minimizeActiveWindow();
+ 		});
++		request->check(Command::Panic) && request->handle([=] {
++			Inkogram::RelockAll();
++			if (!passcodeLocked() && _domain->local().hasLocalPasscode()) {
++				lockByPasscode();
++			}
++			enumerateWindows([](not_null<Window::Controller*> window) {
++				window->minimize();
++			});
++			return true;
++		});
+ 		request->check(Command::Close) && request->handle([=] {
+ 			return closeActiveWindow();
+ 		});
+@@ -2259,7 +2272,7 @@ void Application::RegisterUrlScheme() {
+ 		.arguments = arguments,
+ 		.protocol = u"tg"_q,
+ 		.protocolName = u"Telegram Link"_q,
+-		.shortAppName = u"AyuGram"_q,
++		.shortAppName = u"Inkogram"_q,
+ 		.longAppName = QCoreApplication::applicationName(),
+ 		.displayAppName = AppName.utf16(),
+ 		.displayAppDescription = AppName.utf16(),
+diff --git a/Telegram/SourceFiles/core/shortcuts.cpp b/Telegram/SourceFiles/core/shortcuts.cpp
+index d7420ec..9c1a2ff 100644
+--- a/Telegram/SourceFiles/core/shortcuts.cpp
++++ b/Telegram/SourceFiles/core/shortcuts.cpp
+@@ -77,6 +77,7 @@ const auto CommandByName = base::flat_map<QString, Command>{
+ 	{ u"close_telegram"_q                , Command::Close },
+ 	{ u"lock_telegram"_q                 , Command::Lock },
+ 	{ u"minimize_telegram"_q             , Command::Minimize },
++	{ u"panic_inkogram"_q                , Command::Panic },
+ 	{ u"quit_telegram"_q                 , Command::Quit },
+ 	{ u"reopen_closed_window"_q          , Command::ReopenClosedWindow },
+ 	{ u"close_other_windows"_q           , Command::CloseOtherWindows },
+@@ -525,6 +526,7 @@ void Manager::fillDefaults() {
+ 	set(u"ctrl+f4"_q                 , Command::Close);
+ 	set(u"ctrl+l"_q                  , Command::Lock);
+ 	set(u"ctrl+m"_q                  , Command::Minimize);
++	set(u"ctrl+shift+l"_q            , Command::Panic);
+ 	set(u"ctrl+q"_q                  , Command::Quit);
+ 	set(u"ctrl+shift+t"_q            , Command::ReopenClosedWindow);
+ 	set(u"ctrl+shift+w"_q            , Command::CloseOtherWindows);
+diff --git a/Telegram/SourceFiles/core/shortcuts.h b/Telegram/SourceFiles/core/shortcuts.h
+index e48ef83..8e9b268 100644
+--- a/Telegram/SourceFiles/core/shortcuts.h
++++ b/Telegram/SourceFiles/core/shortcuts.h
+@@ -18,6 +18,7 @@ enum class Command {
+ 	Close,
+ 	Lock,
+ 	Minimize,
++	Panic,
+ 	Quit,
+ 	ReopenClosedWindow,
+ 	CloseOtherWindows,
+diff --git a/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.cpp b/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.cpp
+index d6a4b12..ddcda31 100644
+--- a/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.cpp
++++ b/Telegram/SourceFiles/dialogs/ui/dialogs_message_view.cpp
+@@ -419,10 +419,14 @@ void MessageView::paint(
+ 	if (geometry.isEmpty()) {
+ 		return;
+ 	}
++	const auto inkogramLocked = _textCachedFor
++		&& Inkogram::ChatNeedsUnlock(
++			_textCachedFor->history()->peer->id.value);
+ 	if (!_inkogramBlurPainting
+-		&& !context.selected
+-		&& !context.active
+-		&& Inkogram::BlurPreviews()) {
++		&& (inkogramLocked
++			|| (!context.selected
++				&& !context.active
++				&& Inkogram::BlurPreviews()))) {
+ 		const auto ratio = style::DevicePixelRatio();
+ 		auto image = QImage(
+ 			geometry.size() * ratio,
+diff --git a/Telegram/SourceFiles/window/window_session_controller.cpp b/Telegram/SourceFiles/window/window_session_controller.cpp
+index 056f73d..edf6491 100644
+--- a/Telegram/SourceFiles/window/window_session_controller.cpp
++++ b/Telegram/SourceFiles/window/window_session_controller.cpp
+@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "window/window_session_controller.h"
+ 
++#include "inkogram/inkogram_lock_ui.h"
++#include "inkogram/inkogram_settings.h"
+ #include "api/api_cloud_password.h"
+ #include "api/api_text_entities.h"
+ #include "apiwrap.h"
+@@ -3402,6 +3404,17 @@ void SessionController::showPeerHistory(
+ 		PeerId peerId,
+ 		const SectionShow &params,
+ 		MsgId msgId) {
++	if (Inkogram::ChatNeedsUnlock(peerId.value)) {
++		if (const auto locked = session().data().peerLoaded(peerId)) {
++			const auto weak = base::make_weak(this);
++			Inkogram::AskUnlockChat(this, locked, [=] {
++				if (const auto strong = weak.get()) {
++					strong->showPeerHistory(peerId, params, msgId);
++				}
++			});
++			return;
++		}
++	}
+ 	if (const auto peer = session().data().peerLoaded(peerId)) {
+ 		if (const auto channel = peer->asChannel()) {
+ 			if (channel->isCommunity()) {

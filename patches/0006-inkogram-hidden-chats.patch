@@ -1,0 +1,91 @@
+diff --git a/Telegram/SourceFiles/data/data_session.cpp b/Telegram/SourceFiles/data/data_session.cpp
+--- a/Telegram/SourceFiles/data/data_session.cpp
++++ b/Telegram/SourceFiles/data/data_session.cpp
+@@ -6,6 +6,7 @@
+ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+ */
+ #include "data/data_session.h"
++#include "inkogram/inkogram_settings.h"
+ 
+ #include "api/api_bot.h"
+ #include "api/api_chat_participants.h"
+@@ -5770,6 +5771,12 @@
+ 	const auto entry = key.entry();
+ 	const auto history = entry->asHistory();
+ 	const auto topic = entry->asTopic();
++	if (history && Inkogram::IsChatConcealed(history->peer->id.value)) {
++		if (entry->inChatList()) {
++			removeChatListEntry(key);
++		}
++		return;
++	}
+ 	const auto mainList = chatsListFor(entry);
+ 	auto event = ChatListEntryRefresh{ .key = key };
+ 	const auto creating = event.existenceChanged = !entry->inChatList();
+diff --git a/Telegram/SourceFiles/core/application.cpp b/Telegram/SourceFiles/core/application.cpp
+--- a/Telegram/SourceFiles/core/application.cpp
++++ b/Telegram/SourceFiles/core/application.cpp
+@@ -7,6 +7,7 @@
+ */
+ #include "core/application.h"
+ 
++#include "inkogram/inkogram_lock_ui.h"
+ #include "inkogram/inkogram_settings.h"
+ 
+ #include "data/data_abstract_structure.h"
+@@ -2242,6 +2243,7 @@
+ 		});
+ 		request->check(Command::Panic) && request->handle([=] {
+ 			Inkogram::RelockAll();
++			Inkogram::RefreshHiddenChats();
+ 			if (!passcodeLocked() && _domain->local().hasLocalPasscode()) {
+ 				lockByPasscode();
+ 			}
+@@ -2250,6 +2252,17 @@
+ 			});
+ 			return true;
+ 		});
++		request->check(Command::RevealHidden) && request->handle([=] {
++			const auto window = activeWindow();
++			const auto controller = window
++				? window->sessionController()
++				: nullptr;
++			if (!controller) {
++				return false;
++			}
++			Inkogram::ToggleHiddenChats(controller);
++			return true;
++		});
+ 		request->check(Command::Close) && request->handle([=] {
+ 			return closeActiveWindow();
+ 		});
+diff --git a/Telegram/SourceFiles/core/shortcuts.cpp b/Telegram/SourceFiles/core/shortcuts.cpp
+--- a/Telegram/SourceFiles/core/shortcuts.cpp
++++ b/Telegram/SourceFiles/core/shortcuts.cpp
+@@ -78,6 +78,7 @@
+ 	{ u"lock_telegram"_q                 , Command::Lock },
+ 	{ u"minimize_telegram"_q             , Command::Minimize },
+ 	{ u"panic_inkogram"_q                , Command::Panic },
++	{ u"reveal_hidden_inkogram"_q        , Command::RevealHidden },
+ 	{ u"quit_telegram"_q                 , Command::Quit },
+ 	{ u"reopen_closed_window"_q          , Command::ReopenClosedWindow },
+ 	{ u"close_other_windows"_q           , Command::CloseOtherWindows },
+@@ -527,6 +528,7 @@
+ 	set(u"ctrl+l"_q                  , Command::Lock);
+ 	set(u"ctrl+m"_q                  , Command::Minimize);
+ 	set(u"ctrl+shift+l"_q            , Command::Panic);
++	set(u"ctrl+shift+h"_q            , Command::RevealHidden);
+ 	set(u"ctrl+q"_q                  , Command::Quit);
+ 	set(u"ctrl+shift+t"_q            , Command::ReopenClosedWindow);
+ 	set(u"ctrl+shift+w"_q            , Command::CloseOtherWindows);
+diff --git a/Telegram/SourceFiles/core/shortcuts.h b/Telegram/SourceFiles/core/shortcuts.h
+--- a/Telegram/SourceFiles/core/shortcuts.h
++++ b/Telegram/SourceFiles/core/shortcuts.h
+@@ -19,6 +19,7 @@
+ 	Lock,
+ 	Minimize,
+ 	Panic,
++	RevealHidden,
+ 	Quit,
+ 	ReopenClosedWindow,
+ 	CloseOtherWindows,

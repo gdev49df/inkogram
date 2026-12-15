@@ -134,6 +134,8 @@ jobs:
       - name: Libraries.
         id: libraries
         timeout-minutes: 280
+        env:
+          SKIP_DUMPSYMS: "1"
         run: |
           set CARGO_INCREMENTAL=0
           %TBUILD%\tdesktop\Telegram\build\prepare\win.bat silent

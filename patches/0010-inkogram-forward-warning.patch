@@ -1,0 +1,39 @@
+diff --git a/Telegram/SourceFiles/window/window_peer_menu.cpp b/Telegram/SourceFiles/window/window_peer_menu.cpp
+--- a/Telegram/SourceFiles/window/window_peer_menu.cpp
++++ b/Telegram/SourceFiles/window/window_peer_menu.cpp
+@@ -75,6 +75,7 @@
+ #include "dialogs/dialogs_key.h"
+ #include "export/export_manager.h"
+ #include "history/view/controls/history_view_forward_panel.h"
++#include "inkogram/inkogram_extras.h"
+ #include "inkogram/inkogram_settings.h"
+ #include "history/view/history_view_context_menu.h"
+ #include "history/view/history_view_schedule_box.h"
+@@ -3119,6 +3120,27 @@
+ 		std::shared_ptr<ChatHelpers::Show> show,
+ 		Data::ForwardDraft &&draft,
+ 		Fn<void()> &&successCallback) {
++	static auto InkogramConfirmed = false;
++	if (!base::take(InkogramConfirmed)
++		&& Inkogram::ForwardNeedsWarning(draft.ids)) {
++		const auto saved = draft;
++		const auto callback = successCallback;
++		show->show(Ui::MakeConfirmBox({
++			.text = QString::fromUtf8(
++				"Вы пересылаете сообщения из закрытого чата. "
++				"Переслать их?"),
++			.confirmed = [=](Fn<void()> &&close) {
++				close();
++				InkogramConfirmed = true;
++				ShowForwardMessagesBox(
++					show,
++					Data::ForwardDraft(saved),
++					Fn<void()>(callback));
++			},
++			.confirmText = QString::fromUtf8("Переслать"),
++		}));
++		return {};
++	}
+ 	const auto session = &show->session();
+ 	const auto owner = &session->data();
+ 	const auto itemsList = owner->idsToItems(draft.ids);

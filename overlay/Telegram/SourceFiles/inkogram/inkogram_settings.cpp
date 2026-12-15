@@ -7,14 +7,25 @@
 #include "settings.h"
 #include "ui/text/text_entity.h"
 
+#include <QtCore/QCryptographicHash>
+#include <QtCore/QDateTime>
 #include <QtCore/QFile>
+#include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
+#include <QtNetwork/QPasswordDigestor>
+#include <QtCore/QRandomGenerator>
 #include <QtCore/QRegularExpression>
 #include <QtCore/QSaveFile>
 #include <QtCore/QUrl>
 #include <QtCore/QUrlQuery>
 #include <QtGui/QDesktopServices>
+
+#include <algorithm>
+#include <array>
+#include <map>
+#include <set>
+#include <vector>
 
 namespace Inkogram {
 namespace {
@@ -24,7 +35,23 @@ struct Values {
 	bool blurPreviews = false;
 	bool cleanLinks = true;
 	bool quickReplies = true;
+	bool hideLocked = true;
+	bool forwardNoAuthor = false;
+	int autoLockMinutes = 0;
+	int cacheClearDays = 0;
+	qint64 lastCacheClear = 0;
+	std::set<uint64_t> silentChats;
+	std::map<uint64_t, int> autoDelete;
+	std::vector<ReadLaterItem> readLater;
+	bool hiddenRevealed = false;
+	std::set<uint64_t> lockedChats;
+	std::set<uint64_t> unlockedChats;
+	QByteArray passwordSalt;
+	QByteArray passwordHash;
 };
+
+constexpr auto kPasswordRounds = 100000;
+constexpr auto kPasswordKeySize = 32;
 
 Values State;
 
@@ -48,6 +75,41 @@ void Load() {
 		State.cleanLinks);
 	State.quickReplies = object.value(u"quickReplies"_q).toBool(
 		State.quickReplies);
+	State.hideLocked = object.value(u"hideLocked"_q).toBool(
+		State.hideLocked);
+	State.forwardNoAuthor = object.value(u"forwardNoAuthor"_q).toBool(
+		State.forwardNoAuthor);
+	State.autoLockMinutes = std::max(
+		object.value(u"autoLockMinutes"_q).toInt(), 0);
+	State.cacheClearDays = std::max(
+		object.value(u"cacheClearDays"_q).toInt(), 0);
+	State.lastCacheClear = object.value(u"lastCacheClear"_q).toString(
+		).toLongLong();
+	for (const auto &value : object.value(u"silentChats"_q).toArray()) {
+		State.silentChats.insert(value.toString().toULongLong());
+	}
+	const auto autoDelete = object.value(u"autoDelete"_q).toObject();
+	for (auto i = autoDelete.begin(); i != autoDelete.end(); ++i) {
+		const auto seconds = i.value().toInt();
+		if (seconds > 0) {
+			State.autoDelete[i.key().toULongLong()] = seconds;
+		}
+	}
+	for (const auto &value : object.value(u"readLater"_q).toArray()) {
+		const auto entry = value.toObject();
+		State.readLater.push_back({
+			.peerId = entry.value(u"peer"_q).toString().toULongLong(),
+			.msgId = entry.value(u"msg"_q).toString().toLongLong(),
+			.text = entry.value(u"text"_q).toString(),
+		});
+	}
+	State.passwordSalt = QByteArray::fromBase64(
+		object.value(u"passwordSalt"_q).toString().toLatin1());
+	State.passwordHash = QByteArray::fromBase64(
+		object.value(u"passwordHash"_q).toString().toLatin1());
+	for (const auto &value : object.value(u"lockedChats"_q).toArray()) {
+		State.lockedChats.insert(value.toString().toULongLong());
+	}
 }
 
 void Save() {
@@ -55,11 +117,59 @@ void Save() {
 	object.insert(u"blurPreviews"_q, State.blurPreviews);
 	object.insert(u"cleanLinks"_q, State.cleanLinks);
 	object.insert(u"quickReplies"_q, State.quickReplies);
+	object.insert(u"hideLocked"_q, State.hideLocked);
+	object.insert(u"forwardNoAuthor"_q, State.forwardNoAuthor);
+	object.insert(u"autoLockMinutes"_q, State.autoLockMinutes);
+	object.insert(u"cacheClearDays"_q, State.cacheClearDays);
+	object.insert(
+		u"lastCacheClear"_q,
+		QString::number(State.lastCacheClear));
+	auto silent = QJsonArray();
+	for (const auto id : State.silentChats) {
+		silent.append(QString::number(id));
+	}
+	object.insert(u"silentChats"_q, silent);
+	auto autoDelete = QJsonObject();
+	for (const auto &[id, seconds] : State.autoDelete) {
+		autoDelete.insert(QString::number(id), seconds);
+	}
+	object.insert(u"autoDelete"_q, autoDelete);
+	auto later = QJsonArray();
+	for (const auto &item : State.readLater) {
+		auto entry = QJsonObject();
+		entry.insert(u"peer"_q, QString::number(item.peerId));
+		entry.insert(u"msg"_q, QString::number(item.msgId));
+		entry.insert(u"text"_q, item.text);
+		later.append(entry);
+	}
+	object.insert(u"readLater"_q, later);
+	object.insert(
+		u"passwordSalt"_q,
+		QString::fromLatin1(State.passwordSalt.toBase64()));
+	object.insert(
+		u"passwordHash"_q,
+		QString::fromLatin1(State.passwordHash.toBase64()));
+	auto locked = QJsonArray();
+	for (const auto id : State.lockedChats) {
+		locked.append(QString::number(id));
+	}
+	object.insert(u"lockedChats"_q, locked);
 	auto file = QSaveFile(SettingsPath());
 	if (file.open(QIODevice::WriteOnly)) {
 		file.write(QJsonDocument(object).toJson());
 		file.commit();
 	}
+}
+
+[[nodiscard]] QByteArray HashPassword(
+		const QString &password,
+		const QByteArray &salt) {
+	return QPasswordDigestor::deriveKeyPbkdf2(
+		QCryptographicHash::Sha256,
+		password.toUtf8(),
+		salt,
+		kPasswordRounds,
+		kPasswordKeySize);
 }
 
 [[nodiscard]] bool IsTrackingKey(const QString &key) {
@@ -172,11 +282,13 @@ void WriteQuickRepliesExample() {
 		"# Отправьте сообщение, состоящее только из команды,\n"
 		"# и вместо неё уйдёт текст ответа.\n"
 		"# Перенос строки внутри ответа: \\n\n"
+		"# Переменные: {дата}, {время}, {день}\n"
 		"\n"
 		"/привет = Привет! Как дела?\n"
 		"/спасибо = Спасибо большое!\n"
 		"/позже = Сейчас не могу ответить, напишу позже.\n"
-		"/адрес = Мой адрес:\\nг. ..., ул. ..., д. ...\n"_q).toUtf8());
+		"/адрес = Мой адрес:\\nг. ..., ул. ..., д. ...\n"
+		"/встреча = Давайте встретимся сегодня, {дата}, в {время}.\n"_q).toUtf8());
 	file.commit();
 }
 
@@ -215,6 +327,104 @@ void SetQuickReplies(bool enabled) {
 	Save();
 }
 
+bool HasChatPassword() {
+	Load();
+	return !State.passwordHash.isEmpty();
+}
+
+bool CheckChatPassword(const QString &password) {
+	Load();
+	if (State.passwordHash.isEmpty()) {
+		return false;
+	}
+	return HashPassword(password, State.passwordSalt) == State.passwordHash;
+}
+
+void SetChatPassword(const QString &password) {
+	Load();
+	State.passwordSalt = QByteArray(16, 0);
+	for (auto &byte : State.passwordSalt) {
+		byte = char(QRandomGenerator::system()->generate() & 0xFF);
+	}
+	State.passwordHash = HashPassword(password, State.passwordSalt);
+	Save();
+}
+
+bool IsChatLocked(uint64_t peerId) {
+	Load();
+	return State.lockedChats.contains(peerId);
+}
+
+bool ChatNeedsUnlock(uint64_t peerId) {
+	Load();
+	return State.lockedChats.contains(peerId)
+		&& !State.unlockedChats.contains(peerId);
+}
+
+void LockChat(uint64_t peerId) {
+	Load();
+	State.lockedChats.insert(peerId);
+	State.unlockedChats.erase(peerId);
+	Save();
+}
+
+void RemoveChatLock(uint64_t peerId) {
+	Load();
+	State.lockedChats.erase(peerId);
+	State.unlockedChats.erase(peerId);
+	if (State.lockedChats.empty()) {
+		State.passwordSalt.clear();
+		State.passwordHash.clear();
+	}
+	Save();
+}
+
+void MarkChatUnlocked(uint64_t peerId) {
+	Load();
+	State.unlockedChats.insert(peerId);
+}
+
+void RelockAll() {
+	Load();
+	State.unlockedChats.clear();
+	State.hiddenRevealed = false;
+}
+
+bool HideLocked() {
+	Load();
+	return State.hideLocked;
+}
+
+void SetHideLocked(bool enabled) {
+	Load();
+	State.hideLocked = enabled;
+	Save();
+}
+
+bool HiddenRevealed() {
+	Load();
+	return State.hiddenRevealed;
+}
+
+void SetHiddenRevealed(bool revealed) {
+	Load();
+	State.hiddenRevealed = revealed;
+}
+
+bool IsChatConcealed(uint64_t peerId) {
+	Load();
+	return State.hideLocked
+		&& !State.hiddenRevealed
+		&& State.lockedChats.contains(peerId);
+}
+
+std::vector<uint64_t> LockedChats() {
+	Load();
+	return std::vector<uint64_t>(
+		State.lockedChats.begin(),
+		State.lockedChats.end());
+}
+
 QString QuickRepliesPath() {
 	return cWorkingDir() + u"tdata/inkogram_quick_replies.txt"_q;
 }
@@ -251,13 +461,207 @@ QString CleanUrl(const QString &url) {
 	return result.toString();
 }
 
+bool ForwardWithoutAuthor() {
+	Load();
+	return State.forwardNoAuthor;
+}
+
+void SetForwardWithoutAuthor(bool enabled) {
+	Load();
+	State.forwardNoAuthor = enabled;
+	Save();
+}
+
+bool IsChatSilent(uint64_t peerId) {
+	Load();
+	return State.silentChats.contains(peerId);
+}
+
+void SetChatSilent(uint64_t peerId, bool silent) {
+	Load();
+	if (silent) {
+		State.silentChats.insert(peerId);
+	} else {
+		State.silentChats.erase(peerId);
+	}
+	Save();
+}
+
+std::vector<uint64_t> SilentChats() {
+	Load();
+	return std::vector<uint64_t>(
+		State.silentChats.begin(),
+		State.silentChats.end());
+}
+
+int AutoLockMinutes() {
+	Load();
+	return State.autoLockMinutes;
+}
+
+void SetAutoLockMinutes(int minutes) {
+	Load();
+	State.autoLockMinutes = std::clamp(minutes, 0, 24 * 60);
+	Save();
+}
+
+bool HasUnlockedState() {
+	Load();
+	return State.hiddenRevealed || !State.unlockedChats.empty();
+}
+
+int CacheClearDays() {
+	Load();
+	return State.cacheClearDays;
+}
+
+void SetCacheClearDays(int days) {
+	Load();
+	State.cacheClearDays = std::clamp(days, 0, 365);
+	if (State.cacheClearDays && !State.lastCacheClear) {
+		State.lastCacheClear = QDateTime::currentSecsSinceEpoch();
+	}
+	Save();
+}
+
+qint64 LastCacheClear() {
+	Load();
+	return State.lastCacheClear;
+}
+
+void MarkCacheCleared() {
+	Load();
+	State.lastCacheClear = QDateTime::currentSecsSinceEpoch();
+	Save();
+}
+
+bool ExportSettings(const QString &path) {
+	Load();
+	Save();
+	return QFile::exists(SettingsPath())
+		&& (!QFile::exists(path) || QFile::remove(path))
+		&& QFile::copy(SettingsPath(), path);
+}
+
+bool ImportSettings(const QString &path) {
+	auto file = QFile(path);
+	if (!file.open(QIODevice::ReadOnly)) {
+		return false;
+	}
+	const auto document = QJsonDocument::fromJson(file.readAll());
+	if (!document.isObject() || document.object().isEmpty()) {
+		return false;
+	}
+	auto out = QSaveFile(SettingsPath());
+	if (!out.open(QIODevice::WriteOnly)) {
+		return false;
+	}
+	out.write(document.toJson());
+	if (!out.commit()) {
+		return false;
+	}
+	State = Values();
+	Load();
+	return true;
+}
+
+int AutoDeleteSeconds(uint64_t peerId) {
+	Load();
+	const auto i = State.autoDelete.find(peerId);
+	return (i != State.autoDelete.end()) ? i->second : 0;
+}
+
+void SetAutoDeleteSeconds(uint64_t peerId, int seconds) {
+	Load();
+	if (seconds > 0) {
+		State.autoDelete[peerId] = seconds;
+	} else {
+		State.autoDelete.erase(peerId);
+	}
+	Save();
+}
+
+std::vector<uint64_t> AutoDeleteChats() {
+	Load();
+	auto result = std::vector<uint64_t>();
+	for (const auto &[id, seconds] : State.autoDelete) {
+		result.push_back(id);
+	}
+	return result;
+}
+
+std::vector<ReadLaterItem> ReadLaterItems() {
+	Load();
+	return State.readLater;
+}
+
+bool IsReadLater(uint64_t peerId, int64_t msgId) {
+	Load();
+	for (const auto &item : State.readLater) {
+		if (item.peerId == peerId && item.msgId == msgId) {
+			return true;
+		}
+	}
+	return false;
+}
+
+void AddReadLater(const ReadLaterItem &item) {
+	Load();
+	if (IsReadLater(item.peerId, item.msgId)) {
+		return;
+	}
+	State.readLater.push_back(item);
+	Save();
+}
+
+void RemoveReadLater(uint64_t peerId, int64_t msgId) {
+	Load();
+	std::erase_if(State.readLater, [&](const ReadLaterItem &item) {
+		return item.peerId == peerId && item.msgId == msgId;
+	});
+	Save();
+}
+
+void ClearReadLater() {
+	Load();
+	State.readLater.clear();
+	Save();
+}
+
+QString ExpandVariables(const QString &text) {
+	static const auto kDays = std::array<QString, 7>{
+		QString::fromUtf8("понедельник"),
+		QString::fromUtf8("вторник"),
+		QString::fromUtf8("среда"),
+		QString::fromUtf8("четверг"),
+		QString::fromUtf8("пятница"),
+		QString::fromUtf8("суббота"),
+		QString::fromUtf8("воскресенье"),
+	};
+	const auto now = QDateTime::currentDateTime();
+	auto result = text;
+	result.replace(
+		QString::fromUtf8("{дата}"),
+		now.date().toString(u"dd.MM.yyyy"_q));
+	result.replace(
+		QString::fromUtf8("{время}"),
+		now.time().toString(u"HH:mm"_q));
+	result.replace(
+		QString::fromUtf8("{день}"),
+		kDays[now.date().dayOfWeek() - 1]);
+	return result;
+}
+
 void PrepareOutgoing(TextWithTags &text) {
 	if (QuickReplies()) {
 		const auto trimmed = text.text.trimmed();
 		if (trimmed.startsWith('/') && !trimmed.contains(' ')) {
 			const auto reply = FindQuickReply(trimmed);
 			if (!reply.isEmpty()) {
-				text = TextWithTags{ .text = reply, .tags = {} };
+				text = TextWithTags{
+					.text = ExpandVariables(reply),
+					.tags = {},
+				};
 			}
 		}
 	}

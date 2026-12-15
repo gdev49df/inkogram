@@ -1,0 +1,26 @@
+diff --git a/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp b/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp
+--- a/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp
++++ b/Telegram/SourceFiles/ayu/ui/settings/settings_other.cpp
+@@ -12,6 +12,7 @@
+ #include "ayu/ui/settings/settings_ayu_utils.h"
+ #include "ayu/ui/settings/settings_main.h"
+ #include "ayu/ayu_settings.h"
++#include "inkogram/inkogram_extras.h"
+ #include "inkogram/inkogram_settings.h"
+ #include "boxes/abstract_box.h"
+ #include "core/application.h"
+@@ -276,6 +277,14 @@
+ 		.keywords = { u"forward"_q, u"author"_q, u"inkogram"_q },
+ 	});
+ 	builder.addButton({
++		.id = u"inkogram/hub"_q,
++		.title = rpl::single(u"Настройки Inkogram: чаты, таймеры, резервная копия"_q),
++		.icon = { &st::menuIconSettings },
++		.onClick = [controller = builder.controller()] {
++			Inkogram::ShowSettingsHub(controller);
++		},
++	});
++	builder.addButton({
+ 		.id = u"inkogram/quickRepliesFile"_q,
+ 		.title = rpl::single(u"Изменить быстрые ответы"_q),
+ 		.icon = { &st::menuIconEdit },
