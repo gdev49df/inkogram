@@ -17,11 +17,23 @@ namespace Ui {
 class PopupMenu;
 } // namespace Ui
 
+namespace Dialogs {
+class Entry;
+} // namespace Dialogs
+
 namespace Window {
 class SessionController;
 } // namespace Window
 
 namespace Inkogram {
+
+// "Pin locally" / "Unpin locally" label for a chat context menu.
+[[nodiscard]] QString LocalPinLabel(not_null<Dialogs::Entry*> entry);
+
+// Toggles an unlimited, device-only pin of a chat.
+void ToggleLocalPin(
+	not_null<Window::SessionController*> controller,
+	not_null<Dialogs::Entry*> entry);
 
 // Starts the background timer that deletes old own messages in chats
 // with auto-delete enabled. Safe to call more than once.

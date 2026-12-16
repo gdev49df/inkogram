@@ -95,6 +95,11 @@ void SetOptProfile(int value);
 [[nodiscard]] int ThemeIndex();
 void SetThemeIndex(int value);
 
+// Local pins: unlimited, stored only on this device. Order 1 = topmost.
+[[nodiscard]] int LocalPinOrder(uint64_t peerId);
+[[nodiscard]] std::vector<uint64_t> LocalPins();
+bool ToggleLocalPinId(uint64_t peerId); // Returns true if now pinned.
+
 [[nodiscard]] bool Glass();
 void SetGlass(bool enabled);
 [[nodiscard]] int GlassDensity(); // 0..100

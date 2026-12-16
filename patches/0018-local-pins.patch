@@ -1,0 +1,110 @@
+diff --git a/Telegram/SourceFiles/dialogs/dialogs_entry.h b/Telegram/SourceFiles/dialogs/dialogs_entry.h
+--- a/Telegram/SourceFiles/dialogs/dialogs_entry.h
++++ b/Telegram/SourceFiles/dialogs/dialogs_entry.h
+@@ -122,6 +122,8 @@
+ 	void updateChatListEntry();
+ 	void updateChatListEntryPostponed();
+ 	void updateChatListEntryHeight();
++	// Inkogram: local pin order (1 = topmost), 0 when not pinned locally.
++	[[nodiscard]] int localPinOrder() const;
+ 	[[nodiscard]] bool isPinnedDialog(FilterId filterId) const {
+ 		return lookupPinnedIndex(filterId) != 0;
+ 	}
+@@ -236,4 +238,7 @@
+ 	});
+ }
+ 
++using LocalPinHook = int(*)(not_null<const Entry*>);
++void SetLocalPinHook(LocalPinHook hook);
++
+ } // namespace Dialogs
+diff --git a/Telegram/SourceFiles/dialogs/dialogs_entry.cpp b/Telegram/SourceFiles/dialogs/dialogs_entry.cpp
+--- a/Telegram/SourceFiles/dialogs/dialogs_entry.cpp
++++ b/Telegram/SourceFiles/dialogs/dialogs_entry.cpp
+@@ -50,6 +50,12 @@
+ 	return 0xFFFFFFFF000000FFULL - pinnedIndex;
+ }
+ 
++uint64 LocalPinnedDialogPos(int order) {
++	return 0xFFFFFFFE00FFFFFFULL - order;
++}
++
++LocalPinHook GLocalPinHook = nullptr;
++
+ uint64 UnreadOnTopDialogPos(uint64 sortKeyByDate) {
+ 	return sortKeyByDate | 0x8000000000000000ULL;
+ }
+@@ -246,9 +252,21 @@
+ 	return 0;
+ }
+ 
++int Entry::localPinOrder() const {
++	return GLocalPinHook ? GLocalPinHook(this) : 0;
++}
++
++void SetLocalPinHook(LocalPinHook hook) {
++	GLocalPinHook = hook;
++}
++
+ uint64 Entry::computeSortPosition(FilterId filterId) const {
+ 	const auto index = lookupPinnedIndex(filterId);
+-	return index ? PinnedDialogPos(index) : _sortKeyByDate;
++	if (index) {
++		return PinnedDialogPos(index);
++	}
++	const auto local = localPinOrder();
++	return local ? LocalPinnedDialogPos(local) : _sortKeyByDate;
+ }
+ 
+ bool Entry::hasUnreadUnmutedForSort() const {
+diff --git a/Telegram/SourceFiles/dialogs/ui/dialogs_layout.cpp b/Telegram/SourceFiles/dialogs/ui/dialogs_layout.cpp
+--- a/Telegram/SourceFiles/dialogs/ui/dialogs_layout.cpp
++++ b/Telegram/SourceFiles/dialogs/ui/dialogs_layout.cpp
+@@ -702,7 +702,8 @@
+ 		auto availableWidth = namewidth;
+ 		if (const auto used = PaintRightButton(p, context)) {
+ 			availableWidth -= used;
+-		} else if (entry->isPinnedDialog(context.filter)
++		} else if ((entry->isPinnedDialog(context.filter)
++			|| entry->localPinOrder())
+ 			&& (context.filter || !entry->fixedOnTopIndex())) {
+ 			auto &icon = ThreeStateIcon(
+ 				st::dialogsPinnedIcon,
+@@ -804,7 +805,8 @@
+ 		auto availableWidth = namewidth;
+ 		if (const auto used = PaintRightButton(p, context)) {
+ 			availableWidth -= used;
+-		} else if (entry->isPinnedDialog(context.filter)
++		} else if ((entry->isPinnedDialog(context.filter)
++			|| entry->localPinOrder())
+ 			&& (context.filter || !entry->fixedOnTopIndex())) {
+ 			auto &icon = ThreeStateIcon(
+ 				st::dialogsPinnedIcon,
+diff --git a/Telegram/SourceFiles/window/window_peer_menu.cpp b/Telegram/SourceFiles/window/window_peer_menu.cpp
+--- a/Telegram/SourceFiles/window/window_peer_menu.cpp
++++ b/Telegram/SourceFiles/window/window_peer_menu.cpp
+@@ -150,6 +150,7 @@
+ 
+ // AyuGram includes
+ #include "ayu/features/forward/ayu_forward.h"
++#include "inkogram/inkogram_extras.h"
+ #include "ayu/ui/context_menu/context_menu.h"
+ #include "ayu/utils/qt_key_modifiers_extended.h"
+ #include "ayu/utils/telegram_helpers.h"
+@@ -605,6 +606,16 @@
+ 		(entry->isPinnedDialog(filterId)
+ 			? &st::menuIconUnpin
+ 			: &st::menuIconPin));
++	if (entry->asHistory()) {
++		_addAction(
++			Inkogram::LocalPinLabel(entry),
++			[=] {
++				if (const auto strong = weak.get()) {
++					Inkogram::ToggleLocalPin(controller, strong);
++				}
++			},
++			&st::menuIconPin);
++	}
+ }
+ 
+ void Filler::addToggleMuteSubmenu(bool addSeparator) {

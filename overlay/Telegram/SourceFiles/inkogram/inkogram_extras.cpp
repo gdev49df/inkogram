@@ -5,6 +5,11 @@
 #include "inkogram/inkogram_extras.h"
 
 #include "base/timer.h"
+#include "dialogs/dialogs_entry.h"
+#include "history/history.h"
+#include "data/data_peer.h"
+#include "data/data_session.h"
+#include "main/main_session.h"
 #include "ayu/ayu_settings.h"
 #include "core/core_settings.h"
 #include "window/themes/window_theme.h"
@@ -301,7 +306,47 @@ void ScanAll() {
 
 } // namespace
 
+namespace {
+
+int LocalPinOf(not_null<const Dialogs::Entry*> entry) {
+	const auto history = entry->asHistory();
+	return history ? LocalPinOrder(history->peer->id.value) : 0;
+}
+
+} // namespace
+
+QString LocalPinLabel(not_null<Dialogs::Entry*> entry) {
+	return LocalPinOf(entry)
+		? QString::fromUtf8("Открепить локально")
+		: QString::fromUtf8("Закрепить локально");
+}
+
+void ToggleLocalPin(
+		not_null<Window::SessionController*> controller,
+		not_null<Dialogs::Entry*> entry) {
+	const auto history = entry->asHistory();
+	if (!history) {
+		return;
+	}
+	const auto before = LocalPins();
+	ToggleLocalPinId(history->peer->id.value);
+	auto changed = before;
+	for (const auto id : LocalPins()) {
+		if (std::find(changed.begin(), changed.end(), id) == changed.end()) {
+			changed.push_back(id);
+		}
+	}
+	auto &owner = controller->session().data();
+	for (const auto id : changed) {
+		const auto peerId = PeerId(PeerIdHelper{ id });
+		if (const auto other = owner.historyLoaded(peerId)) {
+			other->updateChatListSortPosition();
+		}
+	}
+}
+
 void StartBackgroundTasks() {
+	Dialogs::SetLocalPinHook(&LocalPinOf);
 	static auto started = false;
 	if (started) {
 		return;

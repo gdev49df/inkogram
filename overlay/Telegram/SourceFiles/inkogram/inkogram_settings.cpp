@@ -52,6 +52,7 @@ struct Values {
 	int focusTo = 8;
 	int optProfile = 0;
 	int themeIndex = 0;
+	std::vector<quint64> localPins;
 	bool glass = false;
 	int glassDensity = 60;
 	int glassGlare = 30;
@@ -119,6 +120,14 @@ void Load() {
 	State.focusTo = std::clamp(object.value(u"focusTo"_q).toInt(State.focusTo), 0, 23);
 	State.optProfile = std::clamp(object.value(u"optProfile"_q).toInt(State.optProfile), 0, 3);
 	State.themeIndex = std::clamp(object.value(u"themeIndex"_q).toInt(State.themeIndex), 0, 4);
+	State.localPins.clear();
+	for (const auto &value : object.value(u"localPins"_q).toArray()) {
+		auto ok = false;
+		const auto id = value.toString().toULongLong(&ok);
+		if (ok && id) {
+			State.localPins.push_back(id);
+		}
+	}
 	State.glass = object.value(u"glass"_q).toBool(State.glass);
 	State.glassDensity = std::clamp(
 		object.value(u"glassDensity"_q).toInt(State.glassDensity),
@@ -187,6 +196,11 @@ void Save() {
 	object.insert(u"focusTo"_q, State.focusTo);
 	object.insert(u"optProfile"_q, State.optProfile);
 	object.insert(u"themeIndex"_q, State.themeIndex);
+	auto pins = QJsonArray();
+	for (const auto id : State.localPins) {
+		pins.append(QString::number(id));
+	}
+	object.insert(u"localPins"_q, pins);
 	object.insert(u"glass"_q, State.glass);
 	object.insert(u"glassDensity"_q, State.glassDensity);
 	object.insert(u"glassGlare"_q, State.glassGlare);
@@ -724,6 +738,39 @@ void SetThemeIndex(int value) {
 	Load();
 	State.themeIndex = std::clamp(value, 0, 4);
 	Save();
+}
+
+int LocalPinOrder(uint64_t peerId) {
+	Load();
+	for (auto i = size_t(0); i != State.localPins.size(); ++i) {
+		if (State.localPins[i] == peerId) {
+			return int(i) + 1;
+		}
+	}
+	return 0;
+}
+
+std::vector<uint64_t> LocalPins() {
+	Load();
+	return std::vector<uint64_t>(
+		State.localPins.begin(),
+		State.localPins.end());
+}
+
+bool ToggleLocalPinId(uint64_t peerId) {
+	Load();
+	const auto i = std::find(
+		State.localPins.begin(),
+		State.localPins.end(),
+		peerId);
+	const auto pinned = (i == State.localPins.end());
+	if (pinned) {
+		State.localPins.push_back(peerId);
+	} else {
+		State.localPins.erase(i);
+	}
+	Save();
+	return pinned;
 }
 
 bool Glass() {
