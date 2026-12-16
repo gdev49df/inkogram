@@ -1,0 +1,12 @@
+diff --git a/Telegram/SourceFiles/data/data_peer.cpp b/Telegram/SourceFiles/data/data_peer.cpp
+--- a/Telegram/SourceFiles/data/data_peer.cpp
++++ b/Telegram/SourceFiles/data/data_peer.cpp
+@@ -403,7 +403,7 @@
+ 	} else if (isNotificationsUser()) {
+ 		static auto result = Window::LogoTelegramDefault().scaledToWidth(
+ 			kUserpicSize,
+-			Qt::SmoothTransformation).convertToFormat(QImage::Format_RGB32);
++			Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32_Premultiplied);
+ 		return &result;
+ 	}
+ 	return nullptr;
