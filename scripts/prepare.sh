@@ -25,3 +25,5 @@ printf '#pragma once\n#define INKOGRAM_VERSION "%s"\n' \
   "$(tr -d '\r\n ' < "$ROOT/INKOGRAM_VERSION")" \
   > "$DEST/Telegram/SourceFiles/inkogram/inkogram_version.h"
 echo "Готово: исходники Inkogram в $DEST"
+
+# 1.4.0: темы, фокус, мастер, обои, стекло, компактный список
