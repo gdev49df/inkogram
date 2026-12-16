@@ -180,16 +180,18 @@ jobs:
 
       - name: Mark unchanged sources as old.
         shell: bash
+        continue-on-error: true
         run: |
           # MSBuild пересобирает файл, если исходник новее объектного файла.
           # Исходники каждый раз готовятся заново, поэтому те, чей текст не
           # изменился с прошлой успешной сборки, получают старую дату.
           cd "$TBUILD/tdesktop"
           find . -path ./out -prune -o -name .git -prune -o -type f -print0 \
-            | xargs -0 sha256sum | sed 's|  \./|  |' | LC_ALL=C sort -k2 > /tmp/manifest-new.txt
+            | xargs -0 sha256sum | sed 's|  \./|  |' | LC_ALL=C sort > /tmp/manifest-new.txt
           wc -l < /tmp/manifest-new.txt
           if [ -f out/inkogram-manifest.txt ]; then
-            LC_ALL=C comm -12 out/inkogram-manifest.txt /tmp/manifest-new.txt | cut -c67- > /tmp/unchanged.txt
+            LC_ALL=C sort out/inkogram-manifest.txt > /tmp/manifest-old.txt
+            LC_ALL=C comm -12 /tmp/manifest-old.txt /tmp/manifest-new.txt | cut -c67- > /tmp/unchanged.txt
             echo "unchanged: $(wc -l < /tmp/unchanged.txt)"
             tr '\n' '\0' < /tmp/unchanged.txt | xargs -0 touch -d '2020-01-01 00:00:00 UTC'
           else
