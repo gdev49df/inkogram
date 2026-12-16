@@ -87,7 +87,7 @@ diff --git a/Telegram/Resources/langs/lang.strings b/Telegram/Resources/langs/la
 +"ayu_IntroAbout" = "Welcome to the Inkogram Desktop.\nMake Telegram your own.";
  "ayu_AboutText1" = "ToS breaking Telegram client based on {api_link}.";
 -"ayu_UpdateAyuGram" = "Update AyuGram";
-+"ayu_UpdateInkogram" = "Update Inkogram";
++"ayu_UpdateAyuGram" = "Update Inkogram";
  "ayu_UtilityRestartRequired" = "The app will close in 5 seconds.";
 diff --git a/Telegram/SourceFiles/ayu/ayu_lang.cpp b/Telegram/SourceFiles/ayu/ayu_lang.cpp
 --- a/Telegram/SourceFiles/ayu/ayu_lang.cpp
